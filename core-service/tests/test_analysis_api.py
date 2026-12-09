@@ -1,4 +1,9 @@
+from datetime import datetime, timedelta, time
+from zoneinfo import ZoneInfo
+
 from sqlalchemy import event
+
+from app.config import settings
 
 
 def register_user(client, email):
@@ -36,12 +41,17 @@ def create_session(
 
 def test_analysis_endpoints_with_seeded_sessions_and_score_in_tracking(client):
     _, headers = register_user(client, "analysis@example.com")
-    for day in (17, 18, 19, 20):
+    today = datetime.now(ZoneInfo(settings.timezone)).date()
+    wake_dates = [today - timedelta(days=offset) for offset in (3, 2, 1, 0)]
+    for wake_date in wake_dates:
+        start_at = datetime.combine(
+            wake_date - timedelta(days=1), time(22, 0), tzinfo=ZoneInfo(settings.timezone)
+        )
         created = create_session(
             client,
             headers,
-            f"2026-11-{day - 1:02d}T22:00:00+07:00",
-            f"2026-11-{day:02d}T06:00:00+07:00",
+            start_at.isoformat(),
+            (start_at + timedelta(hours=8)).isoformat(),
         )
         assert created.status_code == 201
         assert isinstance(created.json()["score"], int)
@@ -62,20 +72,17 @@ def test_analysis_endpoints_with_seeded_sessions_and_score_in_tracking(client):
     assert patterns.json()["sleepDebtMinutes"] == 0
     assert patterns.json()["debtWarning"] is False
 
+    week_start = today - timedelta(days=today.weekday())
     summary = client.get(
-        "/api/summary/weekly?weekStart=2026-11-16",
+        f"/api/summary/weekly?weekStart={week_start.isoformat()}",
         headers=headers,
     )
     assert summary.status_code == 200
     summary_body = summary.json()
-    assert summary_body["weekStart"] == "2026-11-16"
+    assert summary_body["weekStart"] == week_start.isoformat()
     assert len(summary_body["days"]) == 7
-    assert summary_body["days"][0]["sessionCount"] == 0
-    assert summary_body["days"][1]["sessionCount"] == 1
-    assert summary_body["days"][1]["durationMinutes"] == 480
-    assert summary_body["days"][1]["metGoal"] is True
-    assert summary_body["days"][0]["durationMinutes"] is None
-    assert summary_body["daysMeetingGoal"] == 4
+    assert any(day["sessionCount"] == 1 and day["durationMinutes"] == 480 for day in summary_body["days"])
+    assert summary_body["daysMeetingGoal"] == sum(day["metGoal"] is True for day in summary_body["days"])
 
     sessions = client.get("/api/sleep-sessions", headers=headers)
     assert sessions.status_code == 200

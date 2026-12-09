@@ -184,6 +184,114 @@ def test_client_uses_four_second_timeout_constant():
     assert EXTERNAL_TIMEOUT_SECONDS == 4.0
 
 
+def test_healthify_personal_calls_use_delegated_bearer_and_degrade():
+    requests = []
+
+    def handler(request):
+        requests.append(request)
+        assert request.headers["authorization"] == "Bearer user-healthify-jwt"
+        assert "x-api-key" not in request.headers
+        if request.url.path.endswith("/medicines"):
+            return httpx.Response(200, json={"medicines": [{"name": "Cetirizine"}]})
+        return httpx.Response(200, json={"readiness": [{"score": 72}]})
+
+    async_client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
+    healthify = HealthifyClient(async_client, base_url=HEALTHIFY_BASE, api_key=HEALTHIFY_KEY)
+
+    import asyncio
+
+    async def load_personal_data():
+        return await asyncio.gather(
+            healthify.get_user_medicines("user-healthify-jwt"),
+            healthify.get_user_readiness("user-healthify-jwt"),
+        )
+
+    medicines, readiness = asyncio.run(load_personal_data())
+    assert medicines["status"] == "ok"
+    assert medicines["medicines"][0]["name"] == "Cetirizine"
+    assert readiness["readiness"][0]["score"] == 72
+    assert len(requests) == 2
+
+    expired_client = HealthifyClient(
+        httpx.AsyncClient(transport=httpx.MockTransport(lambda _: httpx.Response(401))),
+        base_url=HEALTHIFY_BASE,
+    )
+    assert asyncio.run(expired_client.get_user_medicines("expired"))["status"] == "token_expired"
+    unavailable_client = HealthifyClient(
+        httpx.AsyncClient(transport=httpx.MockTransport(lambda _: httpx.Response(530))),
+        base_url=HEALTHIFY_BASE,
+    )
+    assert asyncio.run(unavailable_client.get_user_readiness("temporary"))["status"] == "unavailable"
+
+
+def test_healthify_link_is_private_and_wellbeing_synthesizes_personal_data(client):
+    _, headers = register_user(client, "healthify-wellbeing@example.com", "Bandung")
+    linked = client.put(
+        "/api/integrations/healthify", json={"token": "delegated-jwt"}, headers=headers
+    )
+    assert linked.status_code == 200
+    assert linked.json() == {"linked": True}
+    profile = client.get("/api/me", headers=headers)
+    assert profile.json()["hasHealthifyLinked"] is True
+    assert "delegated-jwt" not in profile.text
+
+    client.put(
+        "/api/integrations/teduh", json={"teduhUserId": "teduh-personal"}, headers=headers
+    )
+    client.patch("/api/me", json={"lat": -6.2, "lon": 106.8}, headers=headers)
+
+    def healthify_handler(request):
+        if request.url.path.endswith("/medicines"):
+            assert request.headers["authorization"] == "Bearer delegated-jwt"
+            return httpx.Response(200, json={"medicines": [{"name": "Cetirizine", "stock": 3}]})
+        if request.url.path.endswith("/readiness"):
+            return httpx.Response(200, json={"readiness": [{"score": 74}]})
+        assert request.url.path.endswith("/public/risk")
+        return httpx.Response(200, json={"risk_score": 72, "risk_level": "tinggi", "rainy_days": 4})
+
+    healthify_http = httpx.AsyncClient(transport=httpx.MockTransport(healthify_handler))
+    override_healthify(healthify_http)
+
+    def teduh_handler(request):
+        if request.url.path.endswith("/wellbeing-summary"):
+            return httpx.Response(200, json={
+                "average_mood_7d": 2.5,
+                "dominant_emotion": "cemas",
+                "who5_score": 42,
+            })
+        return httpx.Response(200, json={"index": 0.7})
+
+    teduh_http = httpx.AsyncClient(transport=httpx.MockTransport(teduh_handler))
+    override_teduh(teduh_http)
+
+    response = client.get("/api/wellbeing", headers=headers)
+    assert response.status_code == 200
+    body = response.json()
+    assert body["healthify"]["medicines"]["medicines"][0]["name"] == "Cetirizine"
+    assert body["weatherRisk"]["riskLevel"] == "tinggi"
+    assert body["teduhPersonal"]["who5_score"] == 42
+    assert {item["source"] for item in body["sleepImpacts"]} == {
+        "healthify_medicine", "teduh_wellbeing", "healthify_weather"
+    }
+
+
+def test_healthify_401_clears_only_the_linked_users_token(client):
+    _, headers = register_user(client, "healthify-expired@example.com")
+    client.put("/api/integrations/healthify", json={"access_token": "expired-jwt"}, headers=headers)
+
+    def handler(_request):
+        return httpx.Response(401)
+
+    healthify_http = httpx.AsyncClient(transport=httpx.MockTransport(handler))
+    override_healthify(healthify_http)
+    response = client.get("/api/wellbeing", headers=headers)
+    assert response.status_code == 200
+    assert response.json()["healthify"]["status"] == "token_expired"
+    profile = client.get("/api/me", headers=headers)
+    assert profile.json()["hasHealthifyLinked"] is False
+    assert "healthifyToken" not in profile.json()
+
+
 def test_teduh_link_put_and_delete_and_me_visibility(client):
     _, headers = register_user(client, "teduh-link@example.com")
 
@@ -325,10 +433,19 @@ def test_init_db_adds_new_columns_to_existing_sqlite(tmp_path: Path):
                 ")"
             )
         )
+        connection.execute(text(
+            "INSERT INTO users (id, name, email, password_hash, age, city, created_at) "
+            "VALUES ('legacy-user', 'Legacy', 'legacy@example.com', 'hash', 30, 'Bandung', CURRENT_TIMESTAMP)"
+        ))
 
     init_db(engine)
     init_db(engine)  # idempotent
 
     columns = {column["name"] for column in inspect(engine).get_columns("users")}
-    assert {"lat", "lon", "teduh_user_id"} <= columns
+    assert {"lat", "lon", "teduh_user_id", "healthify_token", "share_sleep_data"} <= columns
+    with engine.connect() as connection:
+        migrated = connection.execute(text(
+            "SELECT name, email, city, share_sleep_data FROM users WHERE id='legacy-user'"
+        )).one()
+        assert migrated == ("Legacy", "legacy@example.com", "Bandung", 1)
     engine.dispose()

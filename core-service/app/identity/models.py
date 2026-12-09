@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 from uuid import uuid4
 
-from sqlalchemy import Float, Integer, String
+from sqlalchemy import Boolean, Float, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, validates
 
 from ..database import Base, UTCDateTime
@@ -23,6 +23,10 @@ class User(Base):
     lat: Mapped[float | None] = mapped_column(Float, nullable=True)
     lon: Mapped[float | None] = mapped_column(Float, nullable=True)
     teduh_user_id: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    healthify_token: Mapped[str | None] = mapped_column(Text, nullable=True)
+    share_sleep_data: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default="1"
+    )
     created_at: Mapped[datetime] = mapped_column(
         UTCDateTime(),
         nullable=False,
@@ -32,3 +36,7 @@ class User(Base):
     @validates("email")
     def normalize_email(self, _key: str, value: str) -> str:
         return value.strip().lower()
+
+    @property
+    def has_healthify_linked(self) -> bool:
+        return bool(self.healthify_token)

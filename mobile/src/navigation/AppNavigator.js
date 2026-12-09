@@ -13,6 +13,7 @@ import EditProfileScreen from '../screens/EditProfileScreen';
 import GoalScreen from '../screens/GoalScreen';
 import HistoryScreen from '../screens/HistoryScreen';
 import InsightScreen from '../screens/InsightScreen';
+import WellbeingScreen from '../screens/WellbeingScreen';
 import {useSleep} from '../context/SleepContext';
 const Tab=createBottomTabNavigator(),Stack=createNativeStackNavigator();
 function MainTabs(){
@@ -29,6 +30,7 @@ export default function AppNavigator(){
       <Stack.Screen name="SessionForm" component={TrackScreen}/><Stack.Screen name="EditProfile" component={EditProfileScreen}/>
       <Stack.Screen name="EditTarget" component={GoalScreen}/><Stack.Screen name="Riwayat" component={HistoryScreen}/>
       <Stack.Screen name="Wawasan" component={InsightScreen}/>
+      <Stack.Screen name="Wellbeing" component={WellbeingScreen}/>
     </>:<><Stack.Screen name="Welcome" component={WelcomeScreen}/><Stack.Screen name="Login" component={LoginScreen}/></>}
   </Stack.Navigator></NavigationContainer>;
 }

@@ -39,6 +39,8 @@ def test_register_creates_user_and_returns_token(client, db):
         "lat": None,
         "lon": None,
         "teduhUserId": None,
+        "shareSleepData": True,
+        "hasHealthifyLinked": False,
     }
     assert "password_hash" not in response.text
     assert db.query(User).one().email == "nara@example.com"
@@ -141,6 +143,16 @@ def test_me_get_and_patch_partial_fields_and_clear_city(client):
     assert me.status_code == 200
     assert me.json()["email"] == "nara@example.com"
     assert "password_hash" not in me.text
+    assert me.json()["shareSleepData"] is True
+    assert me.json()["hasHealthifyLinked"] is False
+
+    sharing = client.patch(
+        "/api/me", json={"shareSleepData": False, "lat": -6.2, "lon": 106.8}, headers=headers
+    )
+    assert sharing.status_code == 200
+    assert sharing.json()["shareSleepData"] is False
+    assert sharing.json()["lat"] == -6.2
+    assert sharing.json()["lon"] == 106.8
 
     updated = client.patch("/api/me", json={"age": 22}, headers=headers)
     assert updated.status_code == 200

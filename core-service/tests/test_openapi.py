@@ -16,6 +16,7 @@ def test_openapi_is_valid_and_documents_tags_security_examples_and_errors(client
         "Environment",
         "Integrations",
         "Public",
+        "Partner",
         "System",
     }
 
