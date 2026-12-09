@@ -14,6 +14,9 @@ import GoalScreen from '../screens/GoalScreen';
 import HistoryScreen from '../screens/HistoryScreen';
 import InsightScreen from '../screens/InsightScreen';
 import WellbeingScreen from '../screens/WellbeingScreen';
+import EmailVerificationScreen from '../screens/EmailVerificationScreen';
+import FederationScreen from '../screens/FederationScreen';
+import SetPasswordScreen from '../screens/SetPasswordScreen';
 import {useSleep} from '../context/SleepContext';
 const Tab=createBottomTabNavigator(),Stack=createNativeStackNavigator();
 function MainTabs(){
@@ -31,6 +34,9 @@ export default function AppNavigator(){
       <Stack.Screen name="EditTarget" component={GoalScreen}/><Stack.Screen name="Riwayat" component={HistoryScreen}/>
       <Stack.Screen name="Wawasan" component={InsightScreen}/>
       <Stack.Screen name="Wellbeing" component={WellbeingScreen}/>
+      <Stack.Screen name="EmailVerification" component={EmailVerificationScreen}/>
+      <Stack.Screen name="Federation" component={FederationScreen}/>
+      <Stack.Screen name="SetPassword" component={SetPasswordScreen}/>
     </>:<><Stack.Screen name="Welcome" component={WelcomeScreen}/><Stack.Screen name="Login" component={LoginScreen}/></>}
   </Stack.Navigator></NavigationContainer>;
 }

@@ -21,6 +21,20 @@ export default function ProfilScreen({navigation}){
         <View style={{alignSelf:'stretch'}}><Button title="Wellbeing & Koneksi" variant="outline" onPress={()=>navigation.navigate('Wellbeing')}/></View>
       </View>
     </View>
+    <View style={{backgroundColor:'white',borderRadius:20,padding:18,gap:10}}>
+      <Text style={{fontFamily:'Nunito',fontSize:17,color:COLORS.text}}>Akun bersama</Text>
+      <Text style={{color:account.emailVerified?'#237B69':COLORS.danger}}>
+        Email {account.emailVerified?'sudah terverifikasi':'belum terverifikasi'}
+      </Text>
+      <Text style={{color:COLORS.muted}}>
+        {account.federationConsents.length
+          ? 'Tersambung dengan '+account.federationConsents.map(item=>item==='teduh'?'Teduh':'Healthify').join(' & ')
+          : 'Belum ada persetujuan Tautkan ke Teduh atau Healthify.'}
+      </Text>
+      <Button title={account.emailVerified?'Kelola verifikasi email':'Verifikasi email'} variant="outline" onPress={()=>navigation.navigate('EmailVerification')}/>
+      <Button title="Tautkan ke Teduh / Healthify" onPress={()=>navigation.navigate('Federation')}/>
+      <Button title={account.hasPassword?'Ubah Kata Sandi':'Atur Kata Sandi'} variant="outline" onPress={()=>navigation.navigate('SetPassword')}/>
+    </View>
     <View style={{backgroundColor:COLORS.surface,borderRadius:20,padding:18,flexDirection:'row',alignItems:'center',gap:10}}>
       <View style={{flex:1,gap:5}}><Text style={{fontFamily:'Nunito',fontSize:17}}>Pengingat tidur</Text>
       <Text style={{color:COLORS.muted}}>{account.settings.reminder?'Aktif · Setiap hari, '+reminderTime(account.settings):'Nonaktif'}</Text></View>

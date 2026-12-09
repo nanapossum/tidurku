@@ -43,6 +43,15 @@ BANDUNG_EMAILS = (DEMO_ACCOUNT_EMAIL, *(f"bandung{n:02d}@tidurku.id" for n in ra
 JAKARTA_EMAILS = tuple(f"jakarta{n:02d}@tidurku.id" for n in range(1, 7))
 SURABAYA_EMAILS = tuple(f"surabaya{n:02d}@tidurku.id" for n in range(1, 7))
 DEMO_ACCOUNT_EMAILS = BANDUNG_EMAILS[1:]  # legacy name used by existing callers
+# Akun uji bersama lintas aplikasi. Semua akun seed dianggap sudah
+# terverifikasi agar skenario auto-linking bisa langsung diuji.
+SHARED_TEST_EMAILS = (
+    "uji@teduh.example",
+    "ujicobasetl@gmail.com",
+)
+VERIFIED_SEED_EMAILS = frozenset(
+    {DEMO_ACCOUNT_EMAIL, *SHARED_TEST_EMAILS, *BANDUNG_EMAILS, *JAKARTA_EMAILS, *SURABAYA_EMAILS}
+)
 _SEED_NAMESPACE = "https://tidurku.id/seed/v2/"
 DEMO_START_DATE = date(2026, 11, 27)
 DEMO_END_DATE = date(2026, 12, 10)
@@ -75,6 +84,8 @@ def _users() -> list[tuple[str, str, str, int, float, float]]:
     for city, emails in (("Jakarta", JAKARTA_EMAILS), ("Surabaya", SURABAYA_EMAILS)):
         for index, email in enumerate(emails, start=1):
             users.append((email, f"Pengguna {city} {index:02d}", city, 22 + index % 18, None, None))
+    users.append(("uji@teduh.example", "Uji Bersama Teduh", "Bandung", 30, -6.9, 107.6))
+    users.append(("ujicobasetl@gmail.com", "Uji Coba Set L", "Jakarta", 27, None, None))
     return users
 
 
@@ -84,6 +95,7 @@ def _get_or_create_user(
     password_hash: str,
 ) -> User:
     email, name, city, age, lat, lon = row
+    email = email.strip().lower()
     user = db.scalar(select(User).where(User.email == email))
     if user is None:
         user = User(id=_stable_id(f"user:{email}"), name=name, email=email,
@@ -94,6 +106,8 @@ def _get_or_create_user(
         user.name, user.age, user.city = name, age, city
         user.lat, user.lon = lat, lon
         user.password_hash = password_hash
+    if email in VERIFIED_SEED_EMAILS and user.email_verified_at is None:
+        user.email_verified_at = datetime.now(timezone.utc)
     return user
 
 

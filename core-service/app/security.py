@@ -11,11 +11,24 @@ def hash_password(password: str) -> str:
     return bcrypt.hashpw(password_bytes, bcrypt.gensalt()).decode("ascii")
 
 
-def verify_password(password: str, password_hash: str) -> bool:
-    return bcrypt.checkpw(
-        password.encode("utf-8"),
-        password_hash.encode("ascii"),
-    )
+FEDERATED_PASSWORD_PLACEHOLDER = "!federated-account-without-password!"
+
+
+def has_usable_password(password_hash: str | None) -> bool:
+    """True hanya untuk hash bcrypt nyata, bukan placeholder akun federasi."""
+    return bool(password_hash) and password_hash.startswith("$2")
+
+
+def verify_password(password: str, password_hash: str | None) -> bool:
+    if not has_usable_password(password_hash):
+        return False
+    try:
+        return bcrypt.checkpw(
+            password.encode("utf-8"),
+            password_hash.encode("ascii"),
+        )
+    except (ValueError, TypeError):
+        return False
 
 
 DUMMY_HASH = hash_password("tidurku-dummy-password")

@@ -6,7 +6,15 @@ from sqlalchemy import select
 from app import seed as seed_module
 from app.config import settings
 from app.identity.models import User
-from app.seed import BANDUNG_EMAILS, DEMO_ACCOUNT_EMAIL, JAKARTA_EMAILS, SURABAYA_EMAILS, main, seed_data
+from app.seed import (
+    BANDUNG_EMAILS,
+    DEMO_ACCOUNT_EMAIL,
+    JAKARTA_EMAILS,
+    SHARED_TEST_EMAILS,
+    SURABAYA_EMAILS,
+    main,
+    seed_data,
+)
 from app.security import verify_password
 from app.tracking.models import SleepSession
 
@@ -17,15 +25,18 @@ def test_seed_twice_is_idempotent_and_creates_expected_scenarios(db):
     seed_data(db, password, date(2026, 12, 9))
 
     users = db.scalars(select(User).order_by(User.email)).all()
-    assert len(users) == 24
+    assert len(users) == 26
     assert {user.email for user in users} == {
-        *BANDUNG_EMAILS, *JAKARTA_EMAILS, *SURABAYA_EMAILS,
+        *BANDUNG_EMAILS, *JAKARTA_EMAILS, *SURABAYA_EMAILS, *SHARED_TEST_EMAILS,
     }
+    assert all(user.email_verified_at is not None for user in users)
     primary = db.scalar(select(User).where(User.email == DEMO_ACCOUNT_EMAIL))
     assert primary is not None
     assert primary.city == "Bandung"
     assert (primary.lat, primary.lon) == (-6.8915, 107.6107)
     assert verify_password(password, primary.password_hash)
+    shared = {user.email for user in users if user.email in SHARED_TEST_EMAILS}
+    assert shared == set(SHARED_TEST_EMAILS)
 
     primary_sessions = db.scalars(
         select(SleepSession).where(SleepSession.user_id == primary.id)
@@ -42,7 +53,7 @@ def test_seed_twice_is_idempotent_and_creates_expected_scenarios(db):
     assert len(wake_dates) == 14
     assert min(wake_dates) == date(2026, 11, 27)
     assert max(wake_dates) == date(2026, 12, 10)
-    assert db.query(SleepSession).count() == 24 * 14
+    assert db.query(SleepSession).count() == 26 * 14
     assert all(
         db.query(SleepSession).filter(SleepSession.user_id == user.id).count() == 14
         for user in users

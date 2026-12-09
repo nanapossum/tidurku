@@ -123,6 +123,10 @@ def _add_missing_nullable_columns(target_engine: Engine) -> None:
 
 
 def init_db(target_engine: Engine = engine) -> None:
+    # Impor di dalam fungsi menghindari siklus impor: model membutuhkan Base
+    # dari modul ini, sedangkan init_db harus mengenali seluruh tabel.
+    from . import models_registry  # noqa: F401
+
     Base.metadata.create_all(bind=target_engine)
     _add_missing_nullable_columns(target_engine)
 

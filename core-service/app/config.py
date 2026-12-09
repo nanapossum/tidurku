@@ -20,6 +20,35 @@ class Settings(BaseSettings):
     teduh_base_url: str = "https://teduh.stei.site/api"
     teduh_api_key: str = ""
 
+    # Federasi akun bersama (EdDSA/Ed25519).
+    federation_ed25519_private_key: str = ""
+    federation_key_id: str = ""
+    federation_previous_jwks: str = ""
+    federation_key_file: str = "/data/federation_ed25519.pem"
+    federation_token_ttl_seconds: int = 120
+    federation_jwks_ttl_seconds: int = 600
+    federation_jti_ttl_seconds: int = 300
+
+    # Verifikasi email.
+    environment: str = "development"
+    node_env: str = ""
+    frontend_base_url: str = "https://nomtan.stei.fun"
+    resend_api_key: str = ""
+    email_from: str = "TidurKu <no-reply@tidurku.id>"
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_username: str = ""
+    smtp_password: str = ""
+    smtp_use_tls: bool = True
+
+    @property
+    def is_production(self) -> bool:
+        production_names = {"production", "prod"}
+        return (
+            self.environment.strip().lower() in production_names
+            or self.node_env.strip().lower() in production_names
+        )
+
     @field_validator("jwt_secret")
     @classmethod
     def validate_jwt_secret(cls, value: str) -> str:
@@ -33,6 +62,18 @@ class Settings(BaseSettings):
 
 
 settings = Settings()
+
+
+FEDERATION_ISSUERS = ("teduh", "healthify")
+
+
+def issuer_base_url(issuer: str) -> str:
+    """Alamat dasar API penerbit federasi (tanpa slash akhir)."""
+    if issuer == "teduh":
+        return settings.teduh_base_url.rstrip("/")
+    if issuer == "healthify":
+        return settings.healthify_base_url.rstrip("/")
+    raise ValueError(f"Penerbit federasi tidak dikenal: {issuer}")
 
 
 def parse_api_keys() -> dict[str, str]:
