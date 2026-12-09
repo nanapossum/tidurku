@@ -14,6 +14,7 @@ def test_openapi_is_valid_and_documents_tags_security_examples_and_errors(client
         "Analysis",
         "Reminders",
         "Environment",
+        "Integrations",
         "Public",
         "System",
     }
@@ -81,6 +82,8 @@ def test_gateway_limits_body_timeouts_and_never_logs_auth_headers():
     assert "SEED_PASSWORD=" in env_example
     assert "TIMEZONE=Asia/Jakarta" in env_example
     assert "AGGREGATE_MIN_USERS=5" in env_example
+    assert "HEALTHIFY_BASE_URL=" in env_example
+    assert "TEDUH_BASE_URL=" in env_example
 
 
 def test_protected_routes_and_public_routes_reject_missing_credentials(client):
@@ -124,6 +127,9 @@ def test_protected_routes_and_public_routes_reject_missing_credentials(client):
         ("GET", "/api/reminders", None),
         ("PUT", "/api/reminders", {"enabled": True}),
         ("GET", "/api/insights/environment", None),
+        ("GET", "/api/wellbeing", None),
+        ("PUT", "/api/integrations/teduh", {"teduh_user_id": "teduh-user"}),
+        ("DELETE", "/api/integrations/teduh", None),
     ]
 
     for method, path, body in protected_requests:

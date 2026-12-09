@@ -15,6 +15,10 @@ class Settings(BaseSettings):
     timezone: str = "Asia/Jakarta"
     jwt_algorithm: str = "HS256"
     aggregate_min_users: int = 5
+    healthify_base_url: str = "https://healthify.stei.site/api"
+    healthify_api_key: str = ""
+    teduh_base_url: str = "https://teduh.stei.site/api"
+    teduh_api_key: str = ""
 
     @field_validator("jwt_secret")
     @classmethod

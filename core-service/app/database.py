@@ -2,7 +2,7 @@ from collections.abc import Generator
 from datetime import datetime, timezone as datetime_timezone
 from typing import Any
 
-from sqlalchemy import DateTime, Engine, create_engine, event, text
+from sqlalchemy import DateTime, Engine, create_engine, event, inspect, text
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 from sqlalchemy.types import TypeDecorator
 
@@ -82,8 +82,37 @@ def get_db() -> Generator[Session, None, None]:
         db.close()
 
 
+def _add_missing_nullable_columns(target_engine: Engine) -> None:
+    """Tambahkan kolom nullable baru pada database lama tanpa Alembic.
+
+    ``create_all`` tidak mengubah tabel yang sudah ada, sehingga kolom seperti
+    ``users.lat``/``users.lon``/``users.teduh_user_id`` perlu ditambahkan
+    manual. Hanya kolom nullable yang ditambahkan agar aman untuk baris lama.
+    """
+    inspector = inspect(target_engine)
+    existing_tables = set(inspector.get_table_names())
+    with target_engine.begin() as connection:
+        for table in Base.metadata.sorted_tables:
+            if table.name not in existing_tables:
+                continue
+            existing_columns = {
+                column["name"] for column in inspector.get_columns(table.name)
+            }
+            for column in table.columns:
+                if column.name in existing_columns or not column.nullable:
+                    continue
+                column_type = column.type.compile(dialect=target_engine.dialect)
+                connection.execute(
+                    text(
+                        f'ALTER TABLE "{table.name}" '
+                        f'ADD COLUMN "{column.name}" {column_type}'
+                    )
+                )
+
+
 def init_db(target_engine: Engine = engine) -> None:
     Base.metadata.create_all(bind=target_engine)
+    _add_missing_nullable_columns(target_engine)
 
 
 def check_database_connection() -> bool:
