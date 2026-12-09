@@ -1,7 +1,7 @@
 from sqlalchemy.orm import Session
 
 from ..identity.models import User
-from .schemas import TeduhLinkOut
+from .schemas import HealthifyLinkOut, TeduhLinkOut
 
 
 def link_teduh_account(db: Session, user: User, teduh_user_id: str) -> TeduhLinkOut:
@@ -23,5 +23,25 @@ def clear_teduh_link(db: Session, user: User) -> None:
     if user.teduh_user_id is None:
         return
     user.teduh_user_id = None
+    db.commit()
+    db.refresh(user)
+
+
+def link_healthify_account(db: Session, user: User, token: str) -> HealthifyLinkOut:
+    user.healthify_token = token
+    db.commit()
+    return HealthifyLinkOut(linked=True)
+
+
+def unlink_healthify_account(db: Session, user: User) -> HealthifyLinkOut:
+    user.healthify_token = None
+    db.commit()
+    return HealthifyLinkOut(linked=False)
+
+
+def clear_healthify_link(db: Session, user: User) -> None:
+    if user.healthify_token is None:
+        return
+    user.healthify_token = None
     db.commit()
     db.refresh(user)

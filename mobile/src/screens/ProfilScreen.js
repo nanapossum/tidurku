@@ -18,6 +18,7 @@ export default function ProfilScreen({navigation}){
         <Text style={{color:COLORS.muted}}>{account.email}</Text>
         <Text style={{backgroundColor:COLORS.surface,color:COLORS.primary,borderRadius:12,padding:6}}>{account.age} tahun</Text>
         <View style={{alignSelf:'stretch'}}><Button title="Ubah profil" onPress={()=>navigation.navigate('EditProfile')}/></View>
+        <View style={{alignSelf:'stretch'}}><Button title="Wellbeing & Koneksi" variant="outline" onPress={()=>navigation.navigate('Wellbeing')}/></View>
       </View>
     </View>
     <View style={{backgroundColor:COLORS.surface,borderRadius:20,padding:18,flexDirection:'row',alignItems:'center',gap:10}}>

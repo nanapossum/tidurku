@@ -185,9 +185,14 @@ def seed_data(db: Session, password: str, today: date | None = None) -> None:
         # This code is among the expected recommendations from the recent
         # late-night pattern and is keyed to the current local day.
         local_today = datetime.now(_local_timezone()).date()
-        completion_id = (demo.id, "shift_bedtime_earlier", local_today)
-        if db.get(RecommendationCompletion, completion_id) is None:
-            db.add(RecommendationCompletion(user_id=demo.id, code="shift_bedtime_earlier", date_local=local_today))
+        for completion_date in {local_today, DEMO_END_DATE}:
+            completion_id = (demo.id, "shift_bedtime_earlier", completion_date)
+            if db.get(RecommendationCompletion, completion_id) is None:
+                db.add(RecommendationCompletion(
+                    user_id=demo.id,
+                    code="shift_bedtime_earlier",
+                    date_local=completion_date,
+                ))
     db.commit()
 
 

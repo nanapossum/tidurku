@@ -100,6 +100,8 @@ class UserOut(IdentitySchema):
     lat: float | None = None
     lon: float | None = None
     teduh_user_id: str | None = None
+    share_sleep_data: bool = True
+    has_healthify_linked: bool = False
 
 
 class TokenOut(IdentitySchema):
@@ -136,6 +138,7 @@ class UserUpdate(IdentitySchema):
     city: str | None = Field(default=None, max_length=60)
     lat: float | None = Field(default=None, ge=-90, le=90)
     lon: float | None = Field(default=None, ge=-180, le=180)
+    share_sleep_data: bool = True
 
     @model_validator(mode="after")
     def validate_update(self) -> "UserUpdate":

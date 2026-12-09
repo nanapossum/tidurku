@@ -1,7 +1,6 @@
 from pydantic import BaseModel, ConfigDict, Field
 from pydantic.alias_generators import to_camel
 
-from ..analysis.schemas import WeeklySummaryOut
 
 
 class WellbeingSchema(BaseModel):
@@ -30,10 +29,17 @@ class WellbeingOut(WellbeingSchema):
             ]
         }
     )
-    sleep: WeeklySummaryOut
+    sleep: dict[str, object] = Field(
+        description="Ringkasan skor, durasi, target, sesi terbaru, dan pola tidur."
+    )
     teduh_personal: dict[str, object] = Field(
         description="Ringkasan kesejahteraan personal dari Teduh."
     )
     teduh_aggregate: dict[str, object] = Field(
         description="Indeks kesejahteraan agregat dari Teduh."
     )
+    healthify: dict[str, object] = Field(
+        description="Daftar obat dan data kesiapan personal Healthify."
+    )
+    weather_risk: dict[str, object]
+    sleep_impacts: list[dict[str, str]]

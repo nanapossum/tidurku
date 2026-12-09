@@ -138,6 +138,69 @@ class HealthifyClient(ExternalAPIClient):
             "horizon_days": _as_int(payload.get("horizon_days")),
         }
 
+    async def _request_user_data(
+        self, path: str, user_bearer_token: str, collection_key: str
+    ) -> dict[str, Any]:
+        url = f"{self._base_url}{path}"
+        try:
+            response = await self._client.get(
+                url,
+                headers={
+                    "User-Agent": USER_AGENT,
+                    "Authorization": f"Bearer {user_bearer_token}",
+                },
+                timeout=EXTERNAL_TIMEOUT_SECONDS,
+            )
+        except httpx.HTTPError as error:
+            logger.warning("Healthify personal request to %s failed: %s", url, error)
+            return {"status": "unavailable", collection_key: []}
+
+        if response.status_code == 401:
+            return {"status": "token_expired", collection_key: []}
+        if response.status_code != 200:
+            logger.warning(
+                "Healthify personal request to %s returned HTTP %s",
+                url,
+                response.status_code,
+            )
+            return {"status": "unavailable", collection_key: []}
+        try:
+            payload = response.json()
+        except ValueError:
+            return {"status": "unavailable", collection_key: []}
+
+        if isinstance(payload, list):
+            return {"status": "ok", collection_key: payload}
+        if not isinstance(payload, dict):
+            return {"status": "unavailable", collection_key: []}
+        result = dict(payload)
+        result["status"] = "ok"
+        if collection_key not in result:
+            # Accept common collection wrappers while offering a stable list
+            # field to the mobile client.
+            candidates = [result.get(key) for key in ("items", "results", "scores", "data")]
+            for candidate in candidates:
+                if isinstance(candidate, list):
+                    result[collection_key] = candidate
+                    break
+                if isinstance(candidate, dict):
+                    nested = candidate.get(collection_key)
+                    if isinstance(nested, list):
+                        result[collection_key] = nested
+                        break
+            result.setdefault(collection_key, [])
+        return result
+
+    async def get_user_medicines(self, user_bearer_token: str) -> dict[str, Any]:
+        return await self._request_user_data(
+            "/medicines", user_bearer_token, "medicines"
+        )
+
+    async def get_user_readiness(self, user_bearer_token: str) -> dict[str, Any]:
+        return await self._request_user_data(
+            "/readiness", user_bearer_token, "readiness"
+        )
+
     async def get_nearby_pharmacies(
         self,
         lat: float,

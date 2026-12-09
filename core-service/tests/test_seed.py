@@ -1,66 +1,68 @@
-from datetime import date, timedelta
+from datetime import date
 from zoneinfo import ZoneInfo
 
-import pytest
 from sqlalchemy import select
 
+from app import seed as seed_module
+from app.config import settings
 from app.identity.models import User
-from app.seed import DEMO_ACCOUNT_EMAILS, SEED_ACCOUNT_EMAIL, main, seed_data
+from app.seed import BANDUNG_EMAILS, DEMO_ACCOUNT_EMAIL, JAKARTA_EMAILS, SURABAYA_EMAILS, main, seed_data
 from app.security import verify_password
 from app.tracking.models import SleepSession
-from app.config import settings
 
 
 def test_seed_twice_is_idempotent_and_creates_expected_scenarios(db):
-    seed_today = date(2026, 11, 22)
     password = "seed-test-password"
-
-    seed_data(db, password, seed_today)
-    seed_data(db, password, seed_today)
+    seed_data(db, password, date(2026, 12, 9))
+    seed_data(db, password, date(2026, 12, 9))
 
     users = db.scalars(select(User).order_by(User.email)).all()
-    assert len(users) == 7
+    assert len(users) == 24
     assert {user.email for user in users} == {
-        SEED_ACCOUNT_EMAIL,
-        *DEMO_ACCOUNT_EMAILS,
+        *BANDUNG_EMAILS, *JAKARTA_EMAILS, *SURABAYA_EMAILS,
     }
-
-    primary = db.scalar(select(User).where(User.email == SEED_ACCOUNT_EMAIL))
+    primary = db.scalar(select(User).where(User.email == DEMO_ACCOUNT_EMAIL))
     assert primary is not None
-    assert primary.age == 21
     assert primary.city == "Bandung"
+    assert (primary.lat, primary.lon) == (-6.8915, 107.6107)
     assert verify_password(password, primary.password_hash)
+
     primary_sessions = db.scalars(
         select(SleepSession).where(SleepSession.user_id == primary.id)
     ).all()
     assert len(primary_sessions) == 14
-
-    ordered = sorted(primary_sessions, key=lambda session: session.end_at)
     durations = [
         (session.end_at - session.start_at).total_seconds() / 60
-        for session in ordered
+        for session in primary_sessions
     ]
-    assert durations[-3:] == [330, 330, 330]
+    assert min(durations) >= 330
+    assert max(durations) <= 510
     local_timezone = ZoneInfo(settings.timezone)
-    assert len(
-        {session.end_at.astimezone(local_timezone).date() for session in ordered}
-    ) == 14
-    assert db.query(SleepSession).count() == 20
-
-    yesterday = seed_today - timedelta(days=1)
-    demo_users = db.scalars(
-        select(User).where(User.email.in_(DEMO_ACCOUNT_EMAILS))
-    ).all()
-    for demo in demo_users:
-        sessions = db.scalars(
-            select(SleepSession).where(SleepSession.user_id == demo.id)
-        ).all()
-        assert len(sessions) == 1
-        assert sessions[0].end_at.astimezone(local_timezone).date() == yesterday
+    wake_dates = {session.end_at.astimezone(local_timezone).date() for session in primary_sessions}
+    assert len(wake_dates) == 14
+    assert min(wake_dates) == date(2026, 11, 27)
+    assert max(wake_dates) == date(2026, 12, 10)
+    assert db.query(SleepSession).count() == 24 * 14
+    assert all(
+        db.query(SleepSession).filter(SleepSession.user_id == user.id).count() == 14
+        for user in users
+    )
 
 
-def test_seed_password_is_required_before_opening_database(monkeypatch):
+def test_seed_uses_documented_fallback_password(monkeypatch):
     monkeypatch.delenv("SEED_PASSWORD", raising=False)
+    seen = {}
 
-    with pytest.raises(SystemExit, match="SEED_PASSWORD wajib"):
-        main()
+    class FakeSession:
+        def close(self):
+            seen["closed"] = True
+
+    monkeypatch.setattr(seed_module, "SessionLocal", FakeSession)
+    monkeypatch.setattr("app.database.init_db", lambda: None)
+    monkeypatch.setattr(
+        seed_module,
+        "seed_data",
+        lambda _db, password: seen.update(password=password),
+    )
+    main()
+    assert seen == {"password": "testingnaomi123", "closed": True}

@@ -17,6 +17,7 @@ from .public.router import router as public_router
 from .reminders.router import router as reminders_router
 from .tracking.router import router as tracking_router
 from .wellbeing.router import router as wellbeing_router
+from .wellbeing.partner import router as partner_router
 
 
 OPENAPI_TAGS = [
@@ -28,6 +29,7 @@ OPENAPI_TAGS = [
     {"name": "Environment", "description": "Korelasi faktor lingkungan dengan skor tidur."},
     {"name": "Integrations", "description": "Integrasi server-to-server dengan Healthify dan Teduh."},
     {"name": "Public", "description": "Agregat anonim yang dilindungi API key."},
+    {"name": "Partner", "description": "Berbagi ringkasan tidur per pengguna dengan API key dan consent."},
     {"name": "System", "description": "Status kesehatan layanan."},
 ]
 
@@ -62,6 +64,7 @@ app.include_router(analysis_router)
 app.include_router(environment_router)
 app.include_router(integrations_router)
 app.include_router(wellbeing_router)
+app.include_router(partner_router)
 app.include_router(public_router)
 
 

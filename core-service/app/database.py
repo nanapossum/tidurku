@@ -87,7 +87,8 @@ def _add_missing_nullable_columns(target_engine: Engine) -> None:
 
     ``create_all`` tidak mengubah tabel yang sudah ada, sehingga kolom seperti
     ``users.lat``/``users.lon``/``users.teduh_user_id`` perlu ditambahkan
-    manual. Hanya kolom nullable yang ditambahkan agar aman untuk baris lama.
+    manual. Kolom nullable ditambahkan seperti biasa; kolom consent non-null
+    memakai server default agar baris lama tetap valid saat migrasi SQLite.
     """
     inspector = inspect(target_engine)
     existing_tables = set(inspector.get_table_names())
@@ -108,6 +109,17 @@ def _add_missing_nullable_columns(target_engine: Engine) -> None:
                         f'ADD COLUMN "{column.name}" {column_type}'
                     )
                 )
+
+    # SQLite requires a server-side default when adding a NOT NULL column to
+    # a populated table. Existing accounts retain their data and start with
+    # sharing enabled as specified by the model default.
+    if "users" in existing_tables:
+        user_columns = {column["name"] for column in inspect(target_engine).get_columns("users")}
+        if "share_sleep_data" not in user_columns:
+            with target_engine.begin() as connection:
+                connection.execute(text(
+                    'ALTER TABLE "users" ADD COLUMN "share_sleep_data" BOOLEAN NOT NULL DEFAULT 1'
+                ))
 
 
 def init_db(target_engine: Engine = engine) -> None:
