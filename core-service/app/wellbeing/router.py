@@ -21,8 +21,8 @@ router = APIRouter(tags=["Integrations"], responses=ERROR_RESPONSES)
     response_model=WellbeingOut,
     summary="Ringkasan kesejahteraan",
     description=(
-        "Menggabungkan ringkasan tidur TidurKu dengan data personal dan indeks "
-        "agregat Teduh. Layanan eksternal yang gagal dilaporkan sebagai "
+        "Menggabungkan ringkasan tidur TidurKu, data personal Teduh dan Healthify, "
+        "serta risiko cuaca. Layanan eksternal yang gagal dilaporkan sebagai "
         "status unavailable tanpa menggagalkan respons."
     ),
 )

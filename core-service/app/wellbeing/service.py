@@ -63,18 +63,29 @@ async def _teduh_personal(
     db: Session, user: User, client: TeduhClient
 ) -> dict[str, Any]:
     if not user.teduh_user_id:
-        return {"status": "not_configured"}
+        return {"status": "not_linked", "data": None}
     summary = await client.get_user_wellbeing_summary(user.teduh_user_id)
     if summary.get("status") == "consent_revoked":
         clear_teduh_link(db, user)
-    return summary
+        return {"status": "consent_revoked", "data": None}
+    status = summary.get("status")
+    if status != "ok":
+        return {"status": "unavailable", "data": None}
+    summary_data = {key: value for key, value in summary.items() if key != "status"}
+    nested_data = summary_data.pop("data", None)
+    if isinstance(nested_data, dict):
+        summary_data = {**nested_data, **summary_data}
+    return {
+        "status": "ok",
+        "data": summary_data,
+    }
 
 
 async def _healthify_personal(
     db: Session, user: User, client: HealthifyClient
 ) -> dict[str, Any]:
     if not user.healthify_token:
-        return {"status": "not_configured"}
+        return {"status": "not_linked", "medicines": [], "readiness": {}}
     medicines, readiness = await asyncio.gather(
         client.get_user_medicines(user.healthify_token),
         client.get_user_readiness(user.healthify_token),
@@ -82,10 +93,18 @@ async def _healthify_personal(
     if medicines.get("status") == "token_expired" or readiness.get("status") == "token_expired":
         clear_healthify_link(db, user)
     statuses = {medicines.get("status"), readiness.get("status")}
-    status = "token_expired" if "token_expired" in statuses else (
-        "ok" if "ok" in statuses else "unavailable"
+    status = (
+        "token_expired" if "token_expired" in statuses
+        else "unavailable" if "unavailable" in statuses
+        else "ok"
     )
-    return {"status": status, "medicines": medicines, "readiness": readiness}
+    medicine_items = _items(medicines, "medicines")
+    readiness_data = {
+        key: value for key, value in readiness.items() if key != "status"
+    }
+    if isinstance(readiness_data.get("readiness"), list):
+        readiness_data["items"] = readiness_data["readiness"]
+    return {"status": status, "medicines": medicine_items, "readiness": readiness_data}
 
 
 def _first(mapping: dict[str, Any], *keys: str) -> Any:
@@ -154,7 +173,12 @@ def build_sleep_impacts(
             message = f"{name}: {effect}{sleep_context} Ini pengamatan umum, bukan penilaian interaksi atau saran mengubah obat."
         else:
             message = f"{name} tercatat di lemari obat Healthify.{sleep_context} Data ini belum cukup untuk menyimpulkan efek obat terhadap tidur."
-        impacts.append({"source": "healthify_medicine", "title": f"Obat dan tidur: {name}", "message": message})
+        impacts.append({
+            "source": "healthify",
+            "severity": "warning" if effect else "info",
+            "title": f"Obat dan tidur: {name}",
+            "description": message,
+        })
 
     if teduh.get("status") == "ok":
         mood = _first(teduh, "average_mood_7d", "averageMood7d", "mood_average", "averageMood", "mood")
@@ -189,10 +213,14 @@ def build_sleep_impacts(
                 if low_who5
                 else " Catatan WHO-5 dan tidur dapat dibandingkan lagi pada periode berikutnya."
             )
+        low_mood = isinstance(mood, (int, float)) and not isinstance(mood, bool) and mood <= 2.5
+        low_who5 = isinstance(who5, (int, float)) and not isinstance(who5, bool) and who5 <= (12 if who5 <= 25 else 50)
+        positive_who5 = isinstance(who5, (int, float)) and not isinstance(who5, bool) and not low_who5
         impacts.append({
-            "source": "teduh_wellbeing",
+            "source": "teduh",
+            "severity": "warning" if low_mood or low_who5 else "positive" if positive_who5 else "info",
             "title": "Mood, WHO-5, dan pola tidur",
-            "message": f"Teduh melaporkan {mood_text}. {sleep_text}{relation} Data beriringan ini menunjukkan konteks, bukan sebab-akibat.",
+            "description": f"Teduh melaporkan {mood_text}. {sleep_text}{relation} Data beriringan ini menunjukkan konteks, bukan sebab-akibat.",
         })
 
     if weather.get("status") == "ok":
@@ -204,10 +232,14 @@ def build_sleep_impacts(
             f" Riwayat tidurmu: skor terbaru {score} dan rata-rata durasi 7 hari {duration} jam."
             if score is not None and duration is not None else ""
         )
+        warning_weather = (isinstance(rainy_days, (int, float)) and rainy_days >= 3) or (
+            isinstance(level, str) and level.casefold() in {"tinggi", "high", "sangat tinggi", "severe"}
+        )
         impacts.append({
-            "source": "healthify_weather",
+            "source": "weather",
+            "severity": "warning" if warning_weather else "info",
             "title": "Cuaca lokasi dan kenyamanan tidur",
-            "message": f"Risiko lokasi Healthify berada pada level {level or 'belum diketahui'} dengan {rainy_days if rainy_days is not None else 'data yang belum tersedia'} hari hujan.{context} Periksa kondisi kamar; prakiraan luar tidak selalu mencerminkan suhu kamar.",
+            "description": f"Risiko lokasi Healthify berada pada level {level or 'belum diketahui'} dengan {rainy_days if rainy_days is not None else 'data yang belum tersedia'} hari hujan.{context} Periksa kondisi kamar; prakiraan luar tidak selalu mencerminkan suhu kamar.",
         })
     return impacts
 
@@ -233,18 +265,37 @@ async def get_wellbeing(
         get_weather(),
         teduh_client.get_aggregate_wellbeing_index(),
     )
+    weather_status = weather.get("status")
+    if user.lat is None or user.lon is None:
+        weather_status = "missing_location"
+    weather_data = None if weather_status != "ok" else {
+        "riskScore": weather.get("risk_score"),
+        "riskLevel": weather.get("risk_level"),
+        "humidDays": weather.get("humid_days"),
+        "rainyDays": weather.get("rainy_days"),
+        "horizonDays": weather.get("horizon_days"),
+    }
     return {
-        "sleep": sleep,
-        "teduhPersonal": teduh,
+        "tidurku": sleep,
+        "teduh": teduh,
         "teduhAggregate": aggregate,
         "healthify": healthify,
-        "weatherRisk": {
-            "status": weather.get("status"),
-            "riskScore": weather.get("risk_score"),
-            "riskLevel": weather.get("risk_level"),
-            "humidDays": weather.get("humid_days"),
-            "rainyDays": weather.get("rainy_days"),
-            "horizonDays": weather.get("horizon_days"),
-        },
-        "sleepImpacts": build_sleep_impacts(sleep, teduh, healthify, weather),
+        "weatherRisk": {"status": weather_status, "data": weather_data},
+        "sleepImpacts": build_sleep_impacts(
+            sleep,
+            {"status": teduh.get("status"), **(teduh.get("data") or {})},
+            healthify,
+            weather,
+        ),
+        # Keep prior response keys available during mobile client migration.
+        "sleep": sleep,
+        "teduhPersonal": (
+            {"status": "ok", **(teduh.get("data") or {})}
+            if teduh.get("status") == "ok"
+            else {
+                "status": "not_configured"
+                if teduh.get("status") == "not_linked"
+                else teduh["status"]
+            }
+        ),
     }

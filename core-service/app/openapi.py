@@ -9,6 +9,18 @@ class ErrorResponse(BaseModel):
 
 
 ERROR_RESPONSES = {
+    400: {
+        "model": ErrorResponse,
+        "description": "Format atau nilai permintaan tidak dapat diproses.",
+        "content": {
+            "application/json": {
+                "example": {
+                    "code": "BAD_REQUEST",
+                    "detail": "Permintaan tidak valid.",
+                }
+            }
+        },
+    },
     401: {
         "model": ErrorResponse,
         "description": "Autentikasi atau API key tidak valid.",
