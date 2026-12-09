@@ -1,3 +1,4 @@
+import PartnerPanel from './PartnerPanel';
 import { useState } from 'react';
 import { Text, View, Pressable } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -33,7 +34,7 @@ export function monday(offset=0) {
 }
 export default function HomeScreen({navigation}) {
   const {account}=useSleep();
-  const [target,setTarget]=useState(false);
+  const [tab,setTab]=useState(0);
   const {targetHours,bedtime}=account.settings;
   const sessions=[...account.sessions].sort((a,b)=>b.end-a.end);
   const last=sessions[0];
@@ -42,11 +43,11 @@ export default function HomeScreen({navigation}) {
   const debt=last && [0,1,2].every(offset=>{const d=new Date(last.end);d.setDate(d.getDate()-offset);const h=dailyHours.get(localDateValue(d));return h>0 && h<6;});
   return <Screen title="Dashboard" background={require('../../assets/design/night.png')} backgroundEdgeColors={['#1C103D', '#1C103D']} tabs>
     <View style={{flexDirection:'row',padding:4,borderRadius:24,backgroundColor:COLORS.surface}}>
-      {['Ringkasan','Target & Rekomendasi'].map((label,i)=><Pressable key={label} accessibilityRole="tab" onPress={()=>setTarget(Boolean(i))}
-        style={{flex:1,alignItems:'center',justifyContent:'center',minHeight:38,borderRadius:20,backgroundColor:target===Boolean(i)?COLORS.primary:COLORS.surface}}>
-        <Text style={{fontFamily:'Nunito',fontSize:13,color:target===Boolean(i)?'white':COLORS.text}}>{label}</Text></Pressable>)}
+      {['Ringkasan','Target','Partner'].map((label,i)=><Pressable key={label} accessibilityRole="tab" onPress={()=>setTab(i)}
+        style={{flex:1,alignItems:'center',justifyContent:'center',minHeight:38,borderRadius:20,backgroundColor:tab===i?COLORS.primary:COLORS.surface}}>
+        <Text style={{fontFamily:'Nunito',fontSize:13,color:tab===i?'white':COLORS.text}}>{label}</Text></Pressable>)}
     </View>
-    {target ? <>
+    {tab===2 ? <PartnerPanel/> : tab===1 ? <>
       <HeroCard label="TARGET DURASI TIDUR" value={targetHours+' jam'} detail={'Jam tidur ideal · '+bedtime}>
         <Pressable accessibilityRole="button" accessibilityLabel="Ubah target" onPress={()=>navigation.navigate('EditTarget')}
           style={({pressed})=>({minWidth:112,minHeight:44,borderRadius:22,paddingHorizontal:11,flexDirection:'row',gap:8,alignItems:'center',justifyContent:'center',backgroundColor:COLORS.surface,opacity:pressed?0.7:1})}>

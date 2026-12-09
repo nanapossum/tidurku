@@ -10,7 +10,7 @@
   <linearGradient id="tracker-calm" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#352746"/><stop offset=".6" stop-color="#544563"/><stop offset="1" stop-color="#675572"/></linearGradient></defs>
 <rect x="0" y="0" width="2190" height="7156" rx="0" fill="#1C103D"/>
 <text x="36" y="56" fill="#FFFFFF" font-family="Nunito, Arial, sans-serif" font-size="36" font-weight="800" text-anchor="start">TidurKu  /  Dashboard Utama</text>
-<text x="36" y="92" fill="#CDB6FF" font-family="Inter, Arial, sans-serif" font-size="17" font-weight="400" text-anchor="start">High fidelity mobile  ·  25 frame  ·  390 × 844  ·  Data demo</text>
+<text x="36" y="92" fill="#CDB6FF" font-family="Inter, Arial, sans-serif" font-size="17" font-weight="400" text-anchor="start">High fidelity mobile  ·  27 frame  ·  390 × 844  ·  Data demo</text>
 <rect x="20" y="128" width="2150" height="960" rx="28" fill="#261749" stroke="#49356F"/>
 <text x="42" y="166" fill="#FFFFFF" font-family="Nunito, Arial, sans-serif" font-size="24" font-weight="800">Akun</text>
 <text x="42" y="192" fill="#CDB6FF" font-family="Inter, Arial, sans-serif" font-size="14">Welcome, masuk, dan buat akun</text>
@@ -113,7 +113,7 @@
 </g>
 <rect x="20" y="1128" width="2150" height="960" rx="28" fill="#261749" stroke="#49356F"/>
 <text x="42" y="1166" fill="#FFFFFF" font-family="Nunito, Arial, sans-serif" font-size="24" font-weight="800">Dashboard dan target</text>
-<text x="42" y="1192" fill="#CDB6FF" font-family="Inter, Arial, sans-serif" font-size="14">Dua subtab Dashboard, pengaturan target, dan wawasan lingkungan</text>
+<text x="42" y="1192" fill="#CDB6FF" font-family="Inter, Arial, sans-serif" font-size="14">Tiga subtab Dashboard: Ringkasan, Target, dan Partner</text>
 <g id="layar-5" transform="translate(42 1224)">
 <text x="0" y="-15" fill="#FFFFFF" font-family="Nunito, Arial, sans-serif" font-size="16" font-weight="700" text-anchor="start">04   Dashboard - Ringkasan · UC-03</text>
 <rect x="0" y="0" width="390" height="844" rx="34" fill="url(#tracker-sky)"/>
@@ -126,12 +126,7 @@
 <text x="26" y="31" fill="#FFFFFF" font-family="Nunito, Arial, sans-serif" font-size="12" font-weight="700" text-anchor="start">9:41</text>
 <text x="365" y="31" fill="#FFFFFF" font-family="Nunito, Arial, sans-serif" font-size="12" font-weight="700" text-anchor="end">▮▮▮  ▰</text>
 <text x="24" y="74" fill="#FFFFFF" font-family="Nunito, Arial, sans-serif" font-size="24" font-weight="800" text-anchor="start">Dashboard</text>
-<g data-role="dashboard-segments">
-<rect x="24" y="98" width="342" height="47" rx="22" fill="#F2EAFF"/>
-<rect x="28" y="102" width="143" height="39" rx="19" fill="#6632BC"/>
-<text x="99.5" y="127" fill="#FFFFFF" font-family="Nunito, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="middle">Ringkasan</text>
-<text x="268.0" y="127" fill="#62536F" font-family="Nunito, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="middle">Target &amp; Rekomendasi</text>
-</g>
+<g data-role="dashboard-segments"><rect x="24" y="98" width="342" height="47" rx="22" fill="#F2EAFF" stroke="#E7DDF1"/><rect x="28" y="102" width="110" height="39" rx="19" fill="#6632BC" stroke="#E7DDF1"/><text x="47" y="127" font-family="Nunito, Arial, sans-serif" font-size="13" font-weight="800" fill="#FFFFFF">Ringkasan</text><text x="159" y="127" font-family="Nunito, Arial, sans-serif" font-size="13" font-weight="800" fill="#62536F">Target</text><text x="271" y="127" font-family="Nunito, Arial, sans-serif" font-size="13" font-weight="800" fill="#62536F">Partner</text></g>
 <text x="24" y="173" fill="#F2EAFF" font-family="Inter, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start">Minggu, 22 November</text>
 <g transform="translate(0 64)">
 <rect x="24" y="130" width="342" height="172" rx="26" fill="#30185A" stroke="#8260B2"/>
@@ -189,12 +184,7 @@
 <text x="26" y="31" fill="#FFFFFF" font-family="Nunito, Arial, sans-serif" font-size="12" font-weight="700" text-anchor="start">9:41</text>
 <text x="365" y="31" fill="#FFFFFF" font-family="Nunito, Arial, sans-serif" font-size="12" font-weight="700" text-anchor="end">▮▮▮  ▰</text>
 <text x="24" y="74" fill="#FFFFFF" font-family="Nunito, Arial, sans-serif" font-size="24" font-weight="800" text-anchor="start">Dashboard</text>
-<g data-role="dashboard-segments">
-<rect x="24" y="98" width="342" height="47" rx="22" fill="#F2EAFF"/>
-<text x="99.5" y="127" fill="#62536F" font-family="Nunito, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="middle">Ringkasan</text>
-<rect x="174" y="102" width="188" height="39" rx="19" fill="#6632BC"/>
-<text x="268.0" y="127" fill="#FFFFFF" font-family="Nunito, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="middle">Target &amp; Rekomendasi</text>
-</g>
+<g data-role="dashboard-segments"><rect x="24" y="98" width="342" height="47" rx="22" fill="#F2EAFF" stroke="#E7DDF1"/><rect x="140" y="102" width="110" height="39" rx="19" fill="#6632BC" stroke="#E7DDF1"/><text x="47" y="127" font-family="Nunito, Arial, sans-serif" font-size="13" font-weight="800" fill="#62536F">Ringkasan</text><text x="159" y="127" font-family="Nunito, Arial, sans-serif" font-size="13" font-weight="800" fill="#FFFFFF">Target</text><text x="271" y="127" font-family="Nunito, Arial, sans-serif" font-size="13" font-weight="800" fill="#62536F">Partner</text></g>
 <g transform="translate(0 55)">
 <rect x="24" y="139" width="342" height="172" rx="26" fill="#30185A" stroke="#8260B2"/>
 <g transform="translate(224 150) scale(0.7)"><ellipse cx="85" cy="58" rx="82" ry="32" transform="rotate(-22 85 58)" fill="none" stroke="#A764DD" opacity=".65"/><circle cx="85" cy="58" r="43" fill="url(#planet)"/><path d="M12 83Q79 108 156 36" fill="none" stroke="#59DCE8" stroke-width="5" stroke-linecap="round"/><circle cx="141" cy="18" r="9" fill="#FFC75A"/><path d="m23 25 4 7 7 3-7 3-4 7-3-7-7-3 7-3z" fill="#FFC75A"/><circle cx="43" cy="10" r="2" fill="#CDB6FF"/><circle cx="163" cy="76" r="2" fill="#CDB6FF"/></g>
@@ -949,12 +939,7 @@
 <text x="26" y="31" fill="#FFFFFF" font-family="Nunito, Arial, sans-serif" font-size="12" font-weight="700" text-anchor="start">9:41</text>
 <text x="365" y="31" fill="#FFFFFF" font-family="Nunito, Arial, sans-serif" font-size="12" font-weight="700" text-anchor="end">▮▮▮  ▰</text>
 <text x="24" y="74" fill="#FFFFFF" font-family="Nunito, Arial, sans-serif" font-size="24" font-weight="800" text-anchor="start">Dashboard</text>
-<g data-role="dashboard-segments">
-<rect x="24" y="98" width="342" height="47" rx="22" fill="#F2EAFF"/>
-<rect x="28" y="102" width="143" height="39" rx="19" fill="#6632BC"/>
-<text x="99.5" y="127" fill="#FFFFFF" font-family="Nunito, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="middle">Ringkasan</text>
-<text x="268.0" y="127" fill="#62536F" font-family="Nunito, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="middle">Target &amp; Rekomendasi</text>
-</g>
+<g data-role="dashboard-segments"><rect x="24" y="98" width="342" height="47" rx="22" fill="#F2EAFF" stroke="#E7DDF1"/><rect x="28" y="102" width="110" height="39" rx="19" fill="#6632BC" stroke="#E7DDF1"/><text x="47" y="127" font-family="Nunito, Arial, sans-serif" font-size="13" font-weight="800" fill="#FFFFFF">Ringkasan</text><text x="159" y="127" font-family="Nunito, Arial, sans-serif" font-size="13" font-weight="800" fill="#62536F">Target</text><text x="271" y="127" font-family="Nunito, Arial, sans-serif" font-size="13" font-weight="800" fill="#62536F">Partner</text></g>
 <g transform="translate(0 43)">
 <rect x="24" y="147" width="342" height="242" rx="26" fill="url(#sky)"/>
 <g transform="translate(111 175) scale(1.0)"><ellipse cx="85" cy="58" rx="82" ry="32" transform="rotate(-22 85 58)" fill="none" stroke="#A764DD" opacity=".65"/><circle cx="85" cy="58" r="43" fill="url(#planet)"/><path d="M12 83Q79 108 156 36" fill="none" stroke="#59DCE8" stroke-width="5" stroke-linecap="round"/><circle cx="141" cy="18" r="9" fill="#FFC75A"/><path d="m23 25 4 7 7 3-7 3-4 7-3-7-7-3 7-3z" fill="#FFC75A"/><circle cx="43" cy="10" r="2" fill="#CDB6FF"/><circle cx="163" cy="76" r="2" fill="#CDB6FF"/></g>
@@ -993,12 +978,7 @@
 <text x="26" y="31" fill="#FFFFFF" font-family="Nunito, Arial, sans-serif" font-size="12" font-weight="700" text-anchor="start">9:41</text>
 <text x="365" y="31" fill="#FFFFFF" font-family="Nunito, Arial, sans-serif" font-size="12" font-weight="700" text-anchor="end">▮▮▮  ▰</text>
 <text x="24" y="74" fill="#FFFFFF" font-family="Nunito, Arial, sans-serif" font-size="24" font-weight="800" text-anchor="start">Dashboard</text>
-<g data-role="dashboard-segments">
-<rect x="24" y="98" width="342" height="47" rx="22" fill="#F2EAFF"/>
-<rect x="28" y="102" width="143" height="39" rx="19" fill="#6632BC"/>
-<text x="99.5" y="127" fill="#FFFFFF" font-family="Nunito, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="middle">Ringkasan</text>
-<text x="268.0" y="127" fill="#62536F" font-family="Nunito, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="middle">Target &amp; Rekomendasi</text>
-</g>
+<g data-role="dashboard-segments"><rect x="24" y="98" width="342" height="47" rx="22" fill="#F2EAFF" stroke="#E7DDF1"/><rect x="28" y="102" width="110" height="39" rx="19" fill="#6632BC" stroke="#E7DDF1"/><text x="47" y="127" font-family="Nunito, Arial, sans-serif" font-size="13" font-weight="800" fill="#FFFFFF">Ringkasan</text><text x="159" y="127" font-family="Nunito, Arial, sans-serif" font-size="13" font-weight="800" fill="#62536F">Target</text><text x="271" y="127" font-family="Nunito, Arial, sans-serif" font-size="13" font-weight="800" fill="#62536F">Partner</text></g>
 <text x="24" y="174" fill="#F2EAFF" font-family="Inter, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start">Memuat ringkasan…</text>
 <rect x="24" y="194" width="342" height="172" rx="26" fill="#F2EAFF"/>
 <rect x="42" y="219" width="139" height="13" rx="6" fill="#D8CCE7"/>
@@ -1044,12 +1024,7 @@
 <text x="350" y="119" fill="#E2D2FF" font-family="Nunito, Arial, sans-serif" font-size="12" font-weight="700" text-anchor="end">Coba lagi</text>
 </g>
 <g transform="translate(0 48)">
-<g data-role="dashboard-segments">
-<rect x="24" y="98" width="342" height="47" rx="22" fill="#F2EAFF"/>
-<rect x="28" y="102" width="143" height="39" rx="19" fill="#6632BC"/>
-<text x="99.5" y="127" fill="#FFFFFF" font-family="Nunito, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="middle">Ringkasan</text>
-<text x="268.0" y="127" fill="#62536F" font-family="Nunito, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="middle">Target &amp; Rekomendasi</text>
-</g>
+<g data-role="dashboard-segments"><rect x="24" y="98" width="342" height="47" rx="22" fill="#F2EAFF" stroke="#E7DDF1"/><rect x="28" y="102" width="110" height="39" rx="19" fill="#6632BC" stroke="#E7DDF1"/><text x="47" y="127" font-family="Nunito, Arial, sans-serif" font-size="13" font-weight="800" fill="#FFFFFF">Ringkasan</text><text x="159" y="127" font-family="Nunito, Arial, sans-serif" font-size="13" font-weight="800" fill="#62536F">Target</text><text x="271" y="127" font-family="Nunito, Arial, sans-serif" font-size="13" font-weight="800" fill="#62536F">Partner</text></g>
 </g>
 <g data-role="bottom-navigation">
 <path d="M36 755H144c10 0 13-5 18-12 8-12 19-17 33-17s25 5 33 17c5 7 8 12 18 12h108a24 24 0 0 1 24 24v22a24 24 0 0 1-24 24H36a24 24 0 0 1-24-24v-22a24 24 0 0 1 24-24Z" fill="#FFFFFF" stroke="#D8CCE7"/>
@@ -1234,4 +1209,36 @@
 <text x="39" y="119" fill="#FFFFFF" font-family="Inter, Arial, sans-serif" font-size="12">Email sudah terdaftar.</text>
 </g>
 </g>
-</svg>
+<g id="layar-27" transform="translate(1754 1224)"><text x="0" y="-15" font-family="Nunito, Arial, sans-serif" font-size="15" font-weight="800" fill="#FFFFFF">26   Partner - pengaturan awal</text><rect x="0" y="0" width="390" height="844" rx="34" fill="url(#tracker-sky)"/>
+<g clip-path="url(#tracker-screen)">
+<path d="M0 333Q90 288 172 327T390 311V567H0Z" fill="#57388D" opacity=".4"/>
+<path d="M0 512Q91 468 192 516T390 492V692H0Z" fill="#9B58A1" opacity=".35"/>
+<path d="M0 730Q104 704 160 725Q195 742 230 725Q286 704 390 730V844H0Z" fill="#1C103D"/>
+<g fill="#CDB6FF"><circle cx="15" cy="173" r="1.5"/><circle cx="307" cy="64" r="1"/><circle cx="344" cy="74" r="2"/><circle cx="371" cy="177" r="1.5"/><circle cx="210" cy="162" r="1"/></g>
+</g>
+<text x="24" y="34" font-family="Nunito, Arial, sans-serif" font-size="13" font-weight="800" fill="#FFFFFF">9:41</text><text x="24" y="76" font-family="Nunito, Arial, sans-serif" font-size="24" font-weight="800" fill="#FFFFFF">Dashboard</text><g data-role="dashboard-segments"><rect x="24" y="98" width="342" height="47" rx="22" fill="#F2EAFF" stroke="#E7DDF1"/><rect x="252" y="102" width="110" height="39" rx="19" fill="#6632BC" stroke="#E7DDF1"/><text x="47" y="127" font-family="Nunito, Arial, sans-serif" font-size="13" font-weight="800" fill="#62536F">Ringkasan</text><text x="159" y="127" font-family="Nunito, Arial, sans-serif" font-size="13" font-weight="800" fill="#62536F">Target</text><text x="271" y="127" font-family="Nunito, Arial, sans-serif" font-size="13" font-weight="800" fill="#FFFFFF">Partner</text></g><text x="24" y="174" font-family="Nunito, Arial, sans-serif" font-size="13" font-weight="400" fill="#F2EAFF">Dari aplikasi partner, untuk keseharianmu.</text><rect x="24" y="191" width="342" height="231" rx="18" fill="#FFFFFF" stroke="#E7DDF1"/><rect x="40" y="208" width="38" height="38" rx="12" fill="#F2EAFF" stroke="#E7DDF1"/><text x="52" y="234" font-family="Nunito, Arial, sans-serif" font-size="21" font-weight="800" fill="#6632BC">T</text><text x="90" y="226" font-family="Nunito, Arial, sans-serif" font-size="20" font-weight="800" fill="#25183C">Teduh</text><text x="90" y="246" font-family="Nunito, Arial, sans-serif" font-size="12" font-weight="400" fill="#62536F">Ringkasan wellbeing personal</text><text x="40" y="275" font-family="Nunito, Arial, sans-serif" font-size="12" font-weight="800" fill="#25183C">Kode / User ID Teduh</text><rect x="40" y="284" width="310" height="40" rx="12" fill="#FBF8FF" stroke="#E7DDF1"/><text x="52" y="310" font-family="Nunito, Arial, sans-serif" font-size="13" font-weight="400" fill="#8A7C98">Masukkan kode akun Teduh</text><rect x="40" y="334" width="310" height="38" rx="19" fill="#6632BC" stroke="#E7DDF1"/><text x="54" y="359" font-family="Nunito, Arial, sans-serif" font-size="13" font-weight="800" fill="#FFFFFF">Hubungkan Teduh</text><text x="40" y="397" font-family="Nunito, Arial, sans-serif" font-size="12" font-weight="400" fill="#62536F">Hubungkan untuk melihat insight dari Teduh.</text><rect x="24" y="438" width="342" height="278" rx="18" fill="#FFFFFF" stroke="#E7DDF1"/><rect x="40" y="454" width="38" height="38" rx="12" fill="#E2F5FF" stroke="#E7DDF1"/><text x="51" y="480" font-family="Nunito, Arial, sans-serif" font-size="21" font-weight="800" fill="#235579">H</text><text x="90" y="474" font-family="Nunito, Arial, sans-serif" font-size="20" font-weight="800" fill="#25183C">Healthify</text><text x="90" y="494" font-family="Nunito, Arial, sans-serif" font-size="12" font-weight="400" fill="#62536F">Lingkungan untuk persiapan tidur</text><rect x="40" y="509" width="310" height="38" rx="19" fill="#F2EAFF" stroke="#E7DDF1"/><text x="54" y="534" font-family="Nunito, Arial, sans-serif" font-size="13" font-weight="800" fill="#6632BC">Gunakan lokasi saya</text><text x="40" y="565" font-family="Nunito, Arial, sans-serif" font-size="12" font-weight="700" fill="#62536F">Latitude</text><text x="201" y="565" font-family="Nunito, Arial, sans-serif" font-size="12" font-weight="700" fill="#62536F">Longitude</text><rect x="40" y="575" width="149" height="38" rx="12" fill="#FBF8FF" stroke="#E7DDF1"/><rect x="201" y="575" width="149" height="38" rx="12" fill="#FBF8FF" stroke="#E7DDF1"/><text x="52" y="600" font-family="Nunito, Arial, sans-serif" font-size="12" font-weight="400" fill="#8A7C98">Contoh: -6.8915</text><text x="213" y="600" font-family="Nunito, Arial, sans-serif" font-size="12" font-weight="400" fill="#8A7C98">107.6107</text><rect x="40" y="623" width="310" height="38" rx="19" fill="#6632BC" stroke="#E7DDF1"/><text x="54" y="648" font-family="Nunito, Arial, sans-serif" font-size="13" font-weight="800" fill="#FFFFFF">Simpan lokasi</text><text x="40" y="690" font-family="Nunito, Arial, sans-serif" font-size="12" font-weight="400" fill="#62536F">Atur lokasi untuk menyiapkan tidur.</text><g data-role="bottom-navigation">
+<path d="M36 755H144c10 0 13-5 18-12 8-12 19-17 33-17s25 5 33 17c5 7 8 12 18 12h108a24 24 0 0 1 24 24v22a24 24 0 0 1-24 24H36a24 24 0 0 1-24-24v-22a24 24 0 0 1 24-24Z" fill="#FFFFFF" stroke="#D8CCE7"/>
+<path transform="translate(67 768)" d="M20 14a8 8 0 0 1-10-10 8 8 0 1 0 10 10Z" fill="none" stroke="#62536F" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="79" y="805" fill="#62536F" font-family="Inter, Arial, sans-serif" font-size="11" font-weight="400" text-anchor="middle">Catat Tidur</text>
+<path transform="translate(299 768)" d="M12 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M4 21a8 7 0 0 1 16 0" fill="none" stroke="#62536F" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="311" y="805" fill="#62536F" font-family="Inter, Arial, sans-serif" font-size="11" font-weight="400" text-anchor="middle">Profil</text>
+<circle cx="195" cy="750" r="28" fill="#6632BC" stroke="#FFFFFF" stroke-width="3"/>
+<path transform="translate(183 738)" d="M4 20h16M6 16v-4m6 4V5m6 11V9" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="195" y="805" fill="#6632BC" font-family="Nunito, Arial, sans-serif" font-size="12" font-weight="700" text-anchor="middle">Dashboard</text>
+</g></g><g id="layar-28" transform="translate(1754 6224)"><text x="0" y="-15" font-family="Nunito, Arial, sans-serif" font-size="15" font-weight="800" fill="#FFFFFF">27   Partner - status &amp; insight</text><rect x="0" y="0" width="390" height="844" rx="34" fill="url(#tracker-sky)"/>
+<g clip-path="url(#tracker-screen)">
+<path d="M0 333Q90 288 172 327T390 311V567H0Z" fill="#57388D" opacity=".4"/>
+<path d="M0 512Q91 468 192 516T390 492V692H0Z" fill="#9B58A1" opacity=".35"/>
+<path d="M0 730Q104 704 160 725Q195 742 230 725Q286 704 390 730V844H0Z" fill="#1C103D"/>
+<g fill="#CDB6FF"><circle cx="15" cy="173" r="1.5"/><circle cx="307" cy="64" r="1"/><circle cx="344" cy="74" r="2"/><circle cx="371" cy="177" r="1.5"/><circle cx="210" cy="162" r="1"/></g>
+</g>
+<text x="24" y="34" font-family="Nunito, Arial, sans-serif" font-size="13" font-weight="800" fill="#FFFFFF">9:41</text><text x="24" y="76" font-family="Nunito, Arial, sans-serif" font-size="24" font-weight="800" fill="#FFFFFF">Dashboard</text><g data-role="dashboard-segments"><rect x="24" y="98" width="342" height="47" rx="22" fill="#F2EAFF" stroke="#E7DDF1"/><rect x="252" y="102" width="110" height="39" rx="19" fill="#6632BC" stroke="#E7DDF1"/><text x="47" y="127" font-family="Nunito, Arial, sans-serif" font-size="13" font-weight="800" fill="#62536F">Ringkasan</text><text x="159" y="127" font-family="Nunito, Arial, sans-serif" font-size="13" font-weight="800" fill="#62536F">Target</text><text x="271" y="127" font-family="Nunito, Arial, sans-serif" font-size="13" font-weight="800" fill="#FFFFFF">Partner</text></g><text x="24" y="174" font-family="Nunito, Arial, sans-serif" font-size="13" font-weight="400" fill="#F2EAFF">Contoh tampilan · Data ilustrasi</text><rect x="24" y="191" width="342" height="219" rx="18" fill="#FFFFFF" stroke="#E7DDF1"/><text x="40" y="224" font-family="Nunito, Arial, sans-serif" font-size="20" font-weight="800" fill="#25183C">Teduh</text><rect x="251" y="205" width="99" height="27" rx="13" fill="#E6F5EF" stroke="#E7DDF1"/><text x="263" y="224" font-family="Nunito, Arial, sans-serif" font-size="12" font-weight="800" fill="#237B69">Terhubung</text><text x="40" y="251" font-family="Nunito, Arial, sans-serif" font-size="12" font-weight="400" fill="#62536F">Kode akun tersimpan</text><rect x="244" y="265" width="106" height="38" rx="19" fill="#F2EAFF" stroke="#E7DDF1"/><text x="258" y="290" font-family="Nunito, Arial, sans-serif" font-size="13" font-weight="800" fill="#6632BC">Putuskan</text><path d="M40 316H350" stroke="#E7DDF1"/><text x="40" y="342" font-family="Nunito, Arial, sans-serif" font-size="16" font-weight="800" fill="#25183C">Insight wellbeing</text><text x="40" y="370" font-family="Nunito, Arial, sans-serif" font-size="13" font-weight="400" fill="#62536F">Ringkasan Teduh belum tersedia.</text><text x="40" y="392" font-family="Nunito, Arial, sans-serif" font-size="12" font-weight="400" fill="#62536F">Coba muat ulang beberapa saat lagi.</text><rect x="24" y="426" width="342" height="295" rx="18" fill="#FFFFFF" stroke="#E7DDF1"/><text x="40" y="455" fill="#25183C" font-family="Nunito, Arial, sans-serif" font-size="20">Healthify</text><text x="252" y="455" fill="#6632BC" font-family="Nunito, Arial, sans-serif" font-size="12">Ubah lokasi</text><text x="40" y="477" fill="#62536F" font-family="Nunito, Arial, sans-serif" font-size="12">-6.8915, 107.6107 · Prakiraan 7 hari</text><text x="40" y="507" fill="#25183C" font-family="Nunito, Arial, sans-serif" font-size="18">Lingkungan tidurmu</text><text x="40" y="530" fill="#62536F" font-family="Nunito, Arial, sans-serif" font-size="12">Diperkirakan ada 7 hari lembap di lokasimu.</text><rect x="40" y="543" width="310" height="86" rx="14" fill="#F2EAFF"/><text x="54" y="565" fill="#25183C" font-family="Nunito, Arial, sans-serif" font-size="14">Persiapan sebelum tidur</text><text x="54" y="585" fill="#62536F" font-family="Nunito, Arial, sans-serif" font-size="12">Cek apakah kamar terasa lembap atau pengap.</text><text x="54" y="603" fill="#62536F" font-family="Nunito, Arial, sans-serif" font-size="12">Sesuaikan ventilasi dengan kondisi kamar.</text><text x="40" y="650" fill="#62536F" font-family="Nunito, Arial, sans-serif" font-size="12">Hujan: 5 hari · Lembap: 7 hari</text><text x="40" y="672" fill="#6632BC" font-family="Nunito, Arial, sans-serif" font-size="12">Detail dari Healthify +</text><text x="40" y="692" fill="#62536F" font-family="Nunito, Arial, sans-serif" font-size="10">Cuaca luar belum tentu sama dengan kondisi kamar.</text><text x="40" y="708" fill="#62536F" font-family="Nunito, Arial, sans-serif" font-size="10">Saran TidurKu berdasarkan data Healthify.</text><g data-role="bottom-navigation">
+<path d="M36 755H144c10 0 13-5 18-12 8-12 19-17 33-17s25 5 33 17c5 7 8 12 18 12h108a24 24 0 0 1 24 24v22a24 24 0 0 1-24 24H36a24 24 0 0 1-24-24v-22a24 24 0 0 1 24-24Z" fill="#FFFFFF" stroke="#D8CCE7"/>
+<path transform="translate(67 768)" d="M20 14a8 8 0 0 1-10-10 8 8 0 1 0 10 10Z" fill="none" stroke="#62536F" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="79" y="805" fill="#62536F" font-family="Inter, Arial, sans-serif" font-size="11" font-weight="400" text-anchor="middle">Catat Tidur</text>
+<path transform="translate(299 768)" d="M12 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M4 21a8 7 0 0 1 16 0" fill="none" stroke="#62536F" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="311" y="805" fill="#62536F" font-family="Inter, Arial, sans-serif" font-size="11" font-weight="400" text-anchor="middle">Profil</text>
+<circle cx="195" cy="750" r="28" fill="#6632BC" stroke="#FFFFFF" stroke-width="3"/>
+<path transform="translate(183 738)" d="M4 20h16M6 16v-4m6 4V5m6 11V9" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="195" y="805" fill="#6632BC" font-family="Nunito, Arial, sans-serif" font-size="12" font-weight="700" text-anchor="middle">Dashboard</text>
+</g></g></svg>
