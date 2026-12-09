@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, Share, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
+import * as Location from 'expo-location';
 import { useSleep } from '../context/SleepContext';
 import { api } from '../services/api';
 import Screen from '../components/Screen';
@@ -16,11 +17,20 @@ function Action({ label, onPress, secondary = false, disabled = false }) {
   return <Pressable accessibilityRole="button" onPress={onPress} disabled={disabled} style={({ pressed }) => [styles.action, secondary && styles.secondary, (pressed || disabled) && { opacity: 0.6 }]}><Text style={[styles.actionText, secondary && { color: COLORS.primary }]}>{label}</Text></Pressable>;
 }
 function StatusText({ status, service }) {
-  const message = status === 'not_configured' ? `Belum ditautkan ke ${service}.`
-    : status === 'token_expired' ? 'Token kedaluwarsa. Hubungkan ulang akun untuk melanjutkan.'
-      : status === 'consent_revoked' ? 'Izin akses dicabut di aplikasi partner. Tautan lokal sudah dilepas.'
-        : status === 'unavailable' ? `Data ${service} belum tersedia. Coba muat ulang beberapa saat lagi.` : null;
+  const message = status === 'not_linked' || status === 'not_configured' ? `Belum terhubung ke ${service}.`
+    : status === 'token_expired' ? 'Token Healthify kedaluwarsa (berlaku 24 jam). Login ulang di Healthify lalu tempel access_token baru.'
+      : status === 'consent_revoked' ? 'Izin Dicabut / Consent Revoked. Aktifkan izin TidurKu di pengaturan consent Teduh lalu hubungkan kembali.'
+        : status === 'unavailable' ? `Layanan Tidak Tersedia: data ${service} belum dapat dimuat. Coba lagi nanti.`
+          : status === 'missing_location' ? 'Lokasi belum disimpan.' : null;
   return message ? <Text style={muted}>{message}</Text> : null;
+}
+function StatusBadge({ status, linked }) {
+  const label = status === 'consent_revoked' ? 'Izin Dicabut / Consent Revoked'
+    : status === 'unavailable' ? 'Layanan Tidak Tersedia'
+      : status === 'token_expired' ? 'Token kedaluwarsa'
+        : linked ? 'Terhubung' : 'Belum Terhubung';
+  const color = status === 'consent_revoked' || status === 'token_expired' || status === 'unavailable' ? '#9F2358' : linked ? '#237B69' : COLORS.muted;
+  return <Text style={[styles.badge, { color, backgroundColor: color === '#237B69' ? '#E4F5EE' : color === '#9F2358' ? '#FFE5F0' : COLORS.surface }]}>{label}</Text>;
 }
 function valuesFrom(payload, ...keys) {
   if (Array.isArray(payload)) return payload;
@@ -37,8 +47,9 @@ function valuesFrom(payload, ...keys) {
 }
 function metricFrom(payload) {
   const list = valuesFrom(payload, 'readiness', 'scores');
-  const latest = list[0] || payload || {};
-  return latest.score ?? latest.readiness_score ?? latest.readinessScore ?? latest.value ?? null;
+  const latest = list[0] || payload?.readiness || payload?.data || payload || {};
+  return latest.score ?? latest.readiness_score ?? latest.readinessScore ?? latest.value
+    ?? latest.average_score_7d ?? latest.averageScore7d ?? latest.averageScore7D ?? null;
 }
 function stockFrom(item) {
   return item.remaining_stock ?? item.remainingStock ?? item.stock ?? item.quantity ?? item.remaining ?? null;
@@ -50,6 +61,9 @@ export default function WellbeingScreen({ navigation }) {
   const [wellbeing, setWellbeing] = useState(null);
   const [teduhId, setTeduhId] = useState('');
   const [healthifyToken, setHealthifyToken] = useState('');
+  const [showHealthifyToken, setShowHealthifyToken] = useState(false);
+  const [tokenVisible, setTokenVisible] = useState(false);
+  const [copied, setCopied] = useState(false);
   const [lat, setLat] = useState('');
   const [lon, setLon] = useState('');
   const [busy, setBusy] = useState(false);
@@ -64,7 +78,7 @@ export default function WellbeingScreen({ navigation }) {
     const currentProfile = {
       ...profile,
       ...(personal.healthify?.status === 'token_expired' ? { hasHealthifyLinked: false } : {}),
-      ...(personal.teduhPersonal?.status === 'consent_revoked' ? { teduhUserId: null } : {}),
+      ...(personal.teduh?.status === 'consent_revoked' ? { teduhUserId: null } : {}),
     };
     setUser(currentProfile);
     setTeduhId(currentProfile.teduhUserId || '');
@@ -81,7 +95,7 @@ export default function WellbeingScreen({ navigation }) {
         const currentProfile = {
           ...profile,
           ...(personal.healthify?.status === 'token_expired' ? { hasHealthifyLinked: false } : {}),
-          ...(personal.teduhPersonal?.status === 'consent_revoked' ? { teduhUserId: null } : {}),
+          ...(personal.teduh?.status === 'consent_revoked' ? { teduhUserId: null } : {}),
         };
         setUser(currentProfile); setTeduhId(currentProfile.teduhUserId || '');
         setLat(currentProfile.lat == null ? '' : String(currentProfile.lat)); setLon(currentProfile.lon == null ? '' : String(currentProfile.lon));
@@ -101,26 +115,31 @@ export default function WellbeingScreen({ navigation }) {
     if (!user?.id) return;
     try {
       await Clipboard.setStringAsync(user.id);
-      Alert.alert('ID disalin', 'User ID TidurKu siap ditempel di aplikasi partner.');
-    } catch {
-      await Share.share({ message: user.id });
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch (reason) {
+      setError(`User ID gagal disalin: ${reason.message}`);
     }
   }
   const linkTeduh = () => run(async () => {
     if (user?.teduhUserId) await api('/api/integrations/teduh', { token, method: 'DELETE' });
     else {
       if (!teduhId.trim()) throw new Error('Masukkan Teduh User ID terlebih dahulu.');
-      await api('/api/integrations/teduh', { token, method: 'PUT', body: { teduhUserId: teduhId.trim() } });
+      await api('/api/integrations/teduh', { token, method: 'PUT', body: { teduh_user_id: teduhId.trim() } });
     }
     await refresh();
   });
-  const linkHealthify = () => run(async () => {
-    if (user?.hasHealthifyLinked) await api('/api/integrations/healthify', { token, method: 'DELETE' });
-    else {
-      if (!healthifyToken.trim()) throw new Error('Tempel access_token Healthify terlebih dahulu.');
-      await api('/api/integrations/healthify', { token, method: 'PUT', body: { accessToken: healthifyToken.trim() } });
-      setHealthifyToken('');
-    }
+  const saveHealthifyToken = () => run(async () => {
+    const cleaned = healthifyToken.replace(/^Bearer\s+/i, '').trim();
+    if (!cleaned) throw new Error('Tempel access_token Healthify terlebih dahulu.');
+    if (!/^[^.]+\.[^.]+\.[^.]+$/.test(cleaned)) throw new Error('Token tidak tampak seperti JWT. Salin access_token dari respons login Healthify (tiga bagian dipisah titik).');
+    await api('/api/integrations/healthify', { token, method: 'PUT', body: { access_token: cleaned } });
+    setHealthifyToken(''); setShowHealthifyToken(false); setTokenVisible(false);
+    await refresh();
+  });
+  const unlinkHealthify = () => run(async () => {
+    await api('/api/integrations/healthify', { token, method: 'DELETE' });
+    setHealthifyToken(''); setShowHealthifyToken(false); setTokenVisible(false);
     await refresh();
   });
   const saveLocation = () => run(async () => {
@@ -129,45 +148,60 @@ export default function WellbeingScreen({ navigation }) {
     await api('/api/me', { token, method: 'PATCH', body: { lat: latitude, lon: longitude } });
     await refresh();
   });
-  const toggleSharing = value => run(async () => {
-    const profile = await api('/api/me', { token, method: 'PATCH', body: { shareSleepData: value } });
-    setUser(profile);
+  const toggleSharing = async value => {
+    setBusy(true); setError('');
+    try {
+      const profile = await api('/api/me', { token, method: 'PATCH', body: { shareSleepData: value } });
+      setUser(profile);
+      Alert.alert('Izin diperbarui', value ? 'Berbagi data tidur telah diizinkan.' : 'Berbagi data tidur telah dimatikan.');
+    } catch (reason) {
+      setError(reason.message);
+      Alert.alert('Izin gagal disimpan', reason.message);
+    } finally { setBusy(false); }
+  };
+  const useDeviceLocation = () => run(async () => {
+    const permission = await Location.requestForegroundPermissionsAsync();
+    if (permission.status !== 'granted') throw new Error('Izin lokasi tidak diberikan. Isi koordinat secara manual atau gunakan lokasi demo.');
+    const result = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+    setLat(result.coords.latitude.toFixed(5)); setLon(result.coords.longitude.toFixed(5));
   });
 
   const personal = wellbeing || {};
   const healthify = personal.healthify || { status: 'not_configured' };
-  const medicinesData = healthify.medicines || { status: healthify.status };
-  const readinessData = healthify.readiness || { status: healthify.status };
+  const medicinesData = { status: healthify.status, medicines: healthify.medicines || [] };
+  const readinessData = healthify.readiness || {};
   const medicines = valuesFrom(medicinesData, 'medicines');
-  const readiness = valuesFrom(readinessData, 'readiness', 'scores');
-  const mood = personal.teduhPersonal || { status: 'not_configured' };
-  const sleep = personal.sleep || {};
+  const readiness = valuesFrom(readinessData, 'readiness', 'scores', 'items');
+  const teduh = personal.teduh || { status: 'not_linked', data: null };
+  const mood = teduh.data || {};
+  const sleep = personal.tidurku || {};
 
   return <View style={{ flex: 1 }}><Screen title="Wellbeing & Koneksi" subtitle="Insight pribadi lintas aplikasi" onBack={navigation.goBack} tabs>
     {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
     {loading ? <ActivityIndicator color={COLORS.primary} /> : null}
     <View style={panel}>
       <Text style={title}>Identitas TidurKu</Text>
-      <Text style={muted}>Bagikan ID ini di aplikasi partner untuk menautkan akun per pengguna.</Text>
+      <Text style={muted}>Salin ID ini dan tempelkan ke aplikasi Teduh atau Healthify jika ingin membagikan ringkasan tidur Anda ke sana.</Text>
       <Text selectable style={styles.userId}>{user?.id || 'Memuat ID…'}</Text>
-      <Action label="Salin ID" onPress={copyUserId} disabled={!user?.id || busy} secondary />
-      <View style={styles.toggleRow}><View style={{ flex: 1, gap: 4 }}><Text style={styles.label}>Izinkan berbagi ringkasan tidur</Text><Text style={muted}>{user?.shareSleepData ? 'Healthify dan Teduh dapat meminta ringkasan tidur.' : 'Akses partner ditolak sampai izin dinyalakan kembali.'}</Text></View><Switch accessibilityLabel="Izin berbagi data tidur" value={Boolean(user?.shareSleepData)} onValueChange={toggleSharing} disabled={busy || !user} /></View>
+      <Action label={copied ? 'Tersalin!' : 'Salin User ID'} onPress={copyUserId} disabled={!user?.id || busy} secondary />
+      <View style={styles.toggleRow}><View style={{ flex: 1, gap: 4 }}><Text style={styles.label}>Izinkan Berbagi Data Tidur</Text><Text style={muted}>{user?.shareSleepData ? 'Healthify dan Teduh dapat meminta ringkasan tidur.' : 'Akses partner ditolak sampai izin dinyalakan kembali.'}</Text></View><Switch accessibilityLabel="Izinkan Berbagi Data Tidur" value={Boolean(user?.shareSleepData)} onValueChange={toggleSharing} disabled={busy || !user} /></View>
     </View>
 
     <View style={panel}>
       <Text style={title}>Koneksi Teduh</Text>
-      {user?.teduhUserId ? <Text style={muted}>Terhubung · {user.teduhUserId}</Text> : <TextInput accessibilityLabel="Teduh User ID" value={teduhId} onChangeText={setTeduhId} autoCapitalize="none" placeholder="Teduh User ID" placeholderTextColor={COLORS.muted} style={input} />}
-      <Action label={busy ? 'Menyimpan…' : user?.teduhUserId ? 'Putuskan Teduh' : 'Hubungkan Teduh'} onPress={linkTeduh} disabled={busy || loading} secondary={Boolean(user?.teduhUserId)} />
-      <StatusText status={mood.status} service="Teduh" />
+      <Text style={muted}>1. Login ke Teduh. 2. Buka Pengaturan → Consents dan aktifkan izin untuk TidurKu. 3. Salin Teduh User ID dari profil Teduh, lalu tempelkan di bawah.</Text>
+      <StatusBadge status={teduh.status} linked={Boolean(user?.teduhUserId)} />
+      {user?.teduhUserId ? <Text style={muted}>Teduh User ID: {user.teduhUserId}</Text> : <TextInput accessibilityLabel="Teduh User ID" value={teduhId} onChangeText={setTeduhId} autoCapitalize="none" autoCorrect={false} placeholder="Tempel Teduh User ID" placeholderTextColor={COLORS.muted} style={input} />}
+      <Action label={busy ? 'Menghubungkan…' : user?.teduhUserId ? 'Putuskan Koneksi' : 'Hubungkan Teduh'} onPress={linkTeduh} disabled={busy || loading} secondary={Boolean(user?.teduhUserId)} />
+      <StatusText status={teduh.status} service="Teduh" />
     </View>
 
     <View style={panel}>
       <Text style={title}>Koneksi Healthify</Text>
-      {user?.hasHealthifyLinked ? <Text style={muted}>Token tersimpan dengan aman · tidak ditampilkan kembali.</Text> : <>
-        <Text style={muted}>Login di Healthify lalu tempel access_token JWT Anda di sini untuk melihat korelasi obat & kesiapan fisik dengan tidur.</Text>
-        <TextInput accessibilityLabel="Token Healthify" value={healthifyToken} onChangeText={setHealthifyToken} autoCapitalize="none" autoCorrect={false} secureTextEntry placeholder="access_token JWT" placeholderTextColor={COLORS.muted} style={input} />
-      </>}
-      <Action label={busy ? 'Menyimpan…' : user?.hasHealthifyLinked ? 'Putuskan Healthify' : 'Hubungkan Healthify'} onPress={linkHealthify} disabled={busy || loading} secondary={Boolean(user?.hasHealthifyLinked)} />
+      <Text style={muted}>1. Login di Healthify melalui POST /api/auth/login. 2. Salin nilai access_token dari respons login (berlaku 24 jam). 3. Tempel JWT di sini. Jangan tempel User ID atau seluruh respons JSON.</Text>
+      <StatusBadge status={healthify.status} linked={Boolean(user?.hasHealthifyLinked)} />
+      {user?.hasHealthifyLinked && !showHealthifyToken ? <Text style={muted}>Token tersimpan dan tidak ditampilkan kembali.</Text> : <View style={styles.tokenRow}><TextInput accessibilityLabel="Token Healthify" value={healthifyToken} onChangeText={setHealthifyToken} autoCapitalize="none" autoCorrect={false} secureTextEntry={!tokenVisible} placeholder="access_token JWT" placeholderTextColor={COLORS.muted} style={[input, { flex: 1 }]} /><Pressable accessibilityRole="button" onPress={() => setTokenVisible(value => !value)}><Text style={styles.inlineAction}>{tokenVisible ? 'Sembunyikan' : 'Tampilkan'}</Text></Pressable></View>}
+      {user?.hasHealthifyLinked && !showHealthifyToken ? <View style={styles.row}><View style={{ flex: 1 }}><Action label="Perbarui Token" onPress={() => setShowHealthifyToken(true)} disabled={busy || loading} secondary /></View><View style={{ flex: 1 }}><Action label={busy ? 'Memutuskan…' : 'Putuskan Koneksi'} onPress={unlinkHealthify} disabled={busy || loading} /></View></View> : <View style={styles.row}><View style={{ flex: 1 }}><Action label={busy ? 'Menyimpan…' : user?.hasHealthifyLinked ? 'Simpan Token Baru' : 'Hubungkan Healthify'} onPress={saveHealthifyToken} disabled={busy || loading} /></View>{user?.hasHealthifyLinked ? <View style={{ flex: 1 }}><Action label="Batal" onPress={() => { setShowHealthifyToken(false); setHealthifyToken(''); }} secondary /></View> : null}</View>}
       <StatusText status={healthify.status} service="Healthify" />
     </View>
 
@@ -175,27 +209,29 @@ export default function WellbeingScreen({ navigation }) {
       <Text style={title}>Lokasi & risiko cuaca</Text>
       <Text style={muted}>Koordinat digunakan untuk prakiraan risiko lokasi, tidak mengubah skor cuaca menjadi diagnosis.</Text>
       <View style={styles.row}><TextInput accessibilityLabel="Latitude" value={lat} onChangeText={setLat} keyboardType="numbers-and-punctuation" placeholder="Latitude" placeholderTextColor={COLORS.muted} style={[input, { flex: 1 }]} /><TextInput accessibilityLabel="Longitude" value={lon} onChangeText={setLon} keyboardType="numbers-and-punctuation" placeholder="Longitude" placeholderTextColor={COLORS.muted} style={[input, { flex: 1 }]} /></View>
-      <View style={styles.row}><Action label="Isi Bandung" onPress={() => { setLat('-6.8915'); setLon('107.6107'); }} secondary /><View style={{ flex: 1 }}><Action label="Simpan koordinat" onPress={saveLocation} disabled={busy} /></View></View>
+      <View style={styles.row}><View style={{ flex: 1 }}><Action label="Gunakan Lokasi Saya" onPress={useDeviceLocation} disabled={busy} secondary /></View><View style={{ flex: 1 }}><Action label="Lokasi Demo (Bandung)" onPress={() => { setLat('-6.8915'); setLon('107.6107'); }} secondary /></View></View>
+      <Action label="Simpan koordinat" onPress={saveLocation} disabled={busy} />
+      {personal.weatherRisk ? <StatusBadge status={personal.weatherRisk.status} linked={personal.weatherRisk.status === 'ok'} /> : null}
+      <StatusText status={personal.weatherRisk?.status} service="risiko cuaca" />
     </View>
 
     <View style={panel}>
       <Text style={title}>Dampak lintas aplikasi terhadap tidur</Text>
-      {(personal.sleepImpacts || []).length ? personal.sleepImpacts.map((impact, index) => <View key={`${impact.source}-${index}`} style={styles.impact}><Text style={styles.label}>{impact.title}</Text><Text style={muted}>{impact.message}</Text></View>) : <Text style={muted}>Tautkan Healthify atau Teduh dan isi riwayat tidur untuk melihat konteks personal.</Text>}
+      {(personal.sleepImpacts || []).length ? personal.sleepImpacts.map((impact, index) => <View key={`${impact.source}-${index}`} style={styles.impact}><Text style={styles.label}>{impact.title}</Text><Text style={[styles.severity, impact.severity === 'warning' && styles.warning, impact.severity === 'positive' && styles.positive]}>{impact.severity === 'warning' ? 'Perhatian' : impact.severity === 'positive' ? 'Positif' : 'Info'}</Text><Text style={muted}>{impact.description}</Text></View>) : <Text style={muted}>Tautkan Healthify atau Teduh dan isi riwayat tidur untuk melihat konteks personal.</Text>}
     </View>
 
     <View style={panel}>
       <Text style={title}>Lemari obat & kesiapan · Healthify</Text>
       <StatusText status={healthify.status} service="Healthify" />
-      <StatusText status={medicinesData.status} service="lemari obat" />
       {medicines.length ? medicines.map((item, index) => <View key={String(item.id || item.name || index)} style={styles.listRow}><Text style={[muted, { flex: 1 }]}>{item.name || item.medicine_name || item.medicineName || 'Obat'}</Text><Text style={styles.label}>Stok: {stockFrom(item) ?? '—'}</Text></View>) : medicinesData.status === 'ok' ? <Text style={muted}>Belum ada obat aktif yang tercatat.</Text> : null}
       <Text style={styles.label}>Kesiapan 7 hari</Text>
-      {readiness.length ? readiness.slice(0, 7).map((item, index) => <Text key={String(item.date || item.id || index)} style={muted}>{item.date || item.recorded_at || `Hari ${index + 1}`} · skor {item.score ?? item.readiness_score ?? item.readinessScore ?? item.value ?? '—'}</Text>) : readinessData.status === 'ok' ? <Text style={muted}>{metricFrom(readinessData) ?? 'Belum ada skor readiness.'}</Text> : <StatusText status={readinessData.status} service="readiness" />}
+      {readiness.length ? readiness.slice(0, 7).map((item, index) => <Text key={String(item.date || item.id || index)} style={muted}>{item.date || item.recorded_at || `Hari ${index + 1}`} · skor {item.score ?? item.readiness_score ?? item.readinessScore ?? item.value ?? '—'}</Text>) : healthify.status === 'ok' ? <Text style={muted}>{metricFrom(readinessData) ?? 'Belum ada skor readiness.'}</Text> : null}
     </View>
 
     <View style={panel}>
       <Text style={title}>Mood & WHO-5 · Teduh</Text>
-      <StatusText status={mood.status} service="Teduh" />
-      {mood.status === 'ok' ? <>
+      <StatusText status={teduh.status} service="Teduh" />
+      {teduh.status === 'ok' ? <>
         <View style={styles.listRow}><Text style={muted}>Rata-rata mood 7 hari</Text><Text style={styles.metric}>{mood.average_mood_7d ?? mood.averageMood7d ?? mood.mood_average ?? mood.averageMood ?? mood.mood ?? '—'}</Text></View>
         <View style={styles.listRow}><Text style={muted}>Emosi dominan</Text><Text style={styles.metric}>{mood.dominant_emotion ?? mood.dominantEmotion ?? mood.dominant_mood ?? mood.dominantMood ?? '—'}</Text></View>
         <View style={styles.listRow}><Text style={muted}>Skor WHO-5</Text><Text style={styles.metric}>{mood.who5_score ?? mood.who5Score ?? mood.wellbeing_score ?? mood.wellbeingScore ?? '—'}</Text></View>
@@ -220,10 +256,16 @@ const styles = StyleSheet.create({
   secondary: { backgroundColor: COLORS.surface, borderWidth: 1, borderColor: COLORS.border },
   actionText: { color: '#FFFFFF', fontFamily: 'Nunito', fontSize: 14 },
   userId: { fontFamily: 'Inter', fontSize: 12, color: COLORS.primary, backgroundColor: COLORS.surface, padding: 12, borderRadius: 12 },
+  badge: { alignSelf: 'flex-start', borderRadius: 14, paddingHorizontal: 10, paddingVertical: 6, fontFamily: 'Nunito', fontSize: 12 },
   toggleRow: { flexDirection: 'row', alignItems: 'center', gap: 8, borderTopWidth: 1, borderColor: COLORS.border, paddingTop: 10 },
+  tokenRow: { flexDirection: 'row', alignItems: 'center', gap: 9 },
+  inlineAction: { color: COLORS.primary, fontFamily: 'Nunito', fontSize: 12 },
   label: { color: COLORS.text, fontFamily: 'Nunito', fontSize: 14 },
   row: { flexDirection: 'row', gap: 9, alignItems: 'center' },
   impact: { gap: 5, padding: 12, borderRadius: 14, backgroundColor: COLORS.surface },
+  severity: { alignSelf: 'flex-start', backgroundColor: '#E2F5FF', color: '#235579', borderRadius: 10, paddingHorizontal: 8, paddingVertical: 3, fontFamily: 'Nunito', fontSize: 11 },
+  warning: { backgroundColor: '#FFE5F0', color: '#9F2358' },
+  positive: { backgroundColor: '#E4F5EE', color: '#237B69' },
   listRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, borderBottomWidth: 1, borderColor: '#F0EAF5', paddingVertical: 7 },
   metric: { color: COLORS.primary, fontFamily: 'Nunito', fontSize: 16 },
   metrics: { flexDirection: 'row', gap: 9 },

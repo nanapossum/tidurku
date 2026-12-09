@@ -229,8 +229,23 @@ def test_healthify_link_is_private_and_wellbeing_synthesizes_personal_data(clien
     linked = client.put(
         "/api/integrations/healthify", json={"token": "delegated-jwt"}, headers=headers
     )
+    assert linked.status_code == 400
+    assert linked.json() == {
+        "code": "INVALID_TOKEN_FORMAT",
+        "detail": "Format access_token JWT Healthify tidak valid.",
+    }
+    linked = client.put(
+        "/api/integrations/healthify",
+        json={"token": "Bearer header.payload.signature"},
+        headers=headers,
+    )
     assert linked.status_code == 200
-    assert linked.json() == {"linked": True}
+    assert linked.json() == {
+        "connected": True,
+        "provider": "healthify",
+        "hasHealthifyLinked": True,
+        "message": "Token akun Healthify berhasil disimpan.",
+    }
     profile = client.get("/api/me", headers=headers)
     assert profile.json()["hasHealthifyLinked"] is True
     assert "delegated-jwt" not in profile.text
@@ -242,7 +257,7 @@ def test_healthify_link_is_private_and_wellbeing_synthesizes_personal_data(clien
 
     def healthify_handler(request):
         if request.url.path.endswith("/medicines"):
-            assert request.headers["authorization"] == "Bearer delegated-jwt"
+            assert request.headers["authorization"] == "Bearer header.payload.signature"
             return httpx.Response(200, json={"medicines": [{"name": "Cetirizine", "stock": 3}]})
         if request.url.path.endswith("/readiness"):
             return httpx.Response(200, json={"readiness": [{"score": 74}]})
@@ -267,17 +282,29 @@ def test_healthify_link_is_private_and_wellbeing_synthesizes_personal_data(clien
     response = client.get("/api/wellbeing", headers=headers)
     assert response.status_code == 200
     body = response.json()
-    assert body["healthify"]["medicines"]["medicines"][0]["name"] == "Cetirizine"
-    assert body["weatherRisk"]["riskLevel"] == "tinggi"
+    assert body["healthify"]["medicines"][0]["name"] == "Cetirizine"
+    assert body["healthify"]["status"] == "ok"
+    assert body["healthify"]["readiness"]["readiness"][0]["score"] == 74
+    assert body["weatherRisk"]["status"] == "ok"
+    assert body["weatherRisk"]["data"]["riskLevel"] == "tinggi"
+    assert body["teduh"] == {
+        "status": "ok",
+        "data": {
+            "average_mood_7d": 2.5,
+            "dominant_emotion": "cemas",
+            "who5_score": 42,
+        },
+    }
     assert body["teduhPersonal"]["who5_score"] == 42
     assert {item["source"] for item in body["sleepImpacts"]} == {
-        "healthify_medicine", "teduh_wellbeing", "healthify_weather"
+        "healthify", "teduh", "weather"
     }
+    assert all("severity" in item and "description" in item for item in body["sleepImpacts"])
 
 
 def test_healthify_401_clears_only_the_linked_users_token(client):
     _, headers = register_user(client, "healthify-expired@example.com")
-    client.put("/api/integrations/healthify", json={"access_token": "expired-jwt"}, headers=headers)
+    client.put("/api/integrations/healthify", json={"access_token": "header.payload.signature"}, headers=headers)
 
     def handler(_request):
         return httpx.Response(401)
@@ -301,12 +328,21 @@ def test_teduh_link_put_and_delete_and_me_visibility(client):
         headers=headers,
     )
     assert linked.status_code == 200
-    assert linked.json() == {"teduhUserId": "teduh-user-123", "linked": True}
+    assert linked.json() == {
+        "connected": True,
+        "provider": "teduh",
+        "teduhUserId": "teduh-user-123",
+        "message": "Akun Teduh berhasil ditautkan.",
+    }
     assert client.get("/api/me", headers=headers).json()["teduhUserId"] == "teduh-user-123"
 
     unlinked = client.delete("/api/integrations/teduh", headers=headers)
     assert unlinked.status_code == 200
-    assert unlinked.json() == {"teduhUserId": None, "linked": False}
+    assert unlinked.json() == {
+        "connected": False,
+        "provider": "teduh",
+        "message": "Tautan akun Teduh diputuskan.",
+    }
     assert client.get("/api/me", headers=headers).json()["teduhUserId"] is None
 
     blank = client.put(
@@ -314,7 +350,35 @@ def test_teduh_link_put_and_delete_and_me_visibility(client):
         json={"teduh_user_id": "   "},
         headers=headers,
     )
-    assert blank.status_code == 422
+    assert blank.status_code == 400
+    assert blank.json()["code"] == "INVALID_TEDUH_USER_ID"
+
+    malformed = client.put(
+        "/api/integrations/healthify",
+        json={"access_token": "a-user-id-not-a-jwt"},
+        headers=headers,
+    )
+    assert malformed.status_code == 400
+    assert malformed.json() == {
+        "code": "INVALID_TOKEN_FORMAT",
+        "detail": "Format access_token JWT Healthify tidak valid.",
+    }
+
+    healthify_link = client.put(
+        "/api/integrations/healthify",
+        json={"healthify_token": "Bearer header.payload.signature"},
+        headers=headers,
+    )
+    assert healthify_link.status_code == 200
+    assert healthify_link.json()["hasHealthifyLinked"] is True
+    disconnected = client.delete("/api/integrations/healthify", headers=headers)
+    assert disconnected.status_code == 200
+    assert disconnected.json() == {
+        "connected": False,
+        "provider": "healthify",
+        "hasHealthifyLinked": False,
+        "message": "Tautan akun Healthify diputuskan.",
+    }
 
 
 def test_wellbeing_combines_sleep_teduh_and_index_in_parallel(client):
@@ -391,6 +455,12 @@ def test_wellbeing_without_link_marks_personal_not_configured(client):
     response = client.get("/api/wellbeing", headers=headers)
     assert response.status_code == 200
     assert response.json()["teduhPersonal"] == {"status": "not_configured"}
+    assert response.json()["teduh"] == {"status": "not_linked", "data": None}
+    assert response.json()["healthify"] == {
+        "status": "not_linked", "medicines": [], "readiness": {}
+    }
+    assert response.json()["weatherRisk"] == {"status": "missing_location", "data": None}
+    assert response.json()["sleepImpacts"] == []
     assert paths == ["/api/partner/wellbeing-index"]
 
 
