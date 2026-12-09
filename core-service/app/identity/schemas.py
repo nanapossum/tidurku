@@ -97,6 +97,9 @@ class UserOut(IdentitySchema):
     email: EmailStr
     age: int
     city: str | None
+    lat: float | None = None
+    lon: float | None = None
+    teduh_user_id: str | None = None
 
 
 class TokenOut(IdentitySchema):
@@ -131,6 +134,8 @@ class UserUpdate(IdentitySchema):
     name: str | None = Field(default=None, min_length=1, max_length=80)
     age: int | None = Field(default=None, ge=10, le=120)
     city: str | None = Field(default=None, max_length=60)
+    lat: float | None = Field(default=None, ge=-90, le=90)
+    lon: float | None = Field(default=None, ge=-180, le=180)
 
     @model_validator(mode="after")
     def validate_update(self) -> "UserUpdate":
