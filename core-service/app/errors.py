@@ -19,6 +19,23 @@ class AppError(Exception):
         super().__init__(str(detail))
 
 
+class FederationError(Exception):
+    """Galat kontrak federasi/verifikasi dengan amplop standar bersama."""
+
+    def __init__(
+        self,
+        status: int,
+        code: str,
+        message: str,
+        details: Any = None,
+    ) -> None:
+        self.status = status
+        self.code = code
+        self.message = message
+        self.details = details
+        super().__init__(message)
+
+
 def _response(
     status: int,
     code: str,
@@ -36,10 +53,47 @@ async def app_error_handler(_request: Request, exc: AppError) -> JSONResponse:
     return _response(exc.status, exc.code, exc.detail)
 
 
+def federation_error_response(
+    status: int,
+    code: str,
+    message: str,
+    details: Any = None,
+) -> JSONResponse:
+    return JSONResponse(
+        status_code=status,
+        content={
+            "error": {
+                "code": code,
+                "message": message,
+                "details": details,
+            }
+        },
+    )
+
+
+async def federation_error_handler(
+    _request: Request, exc: FederationError
+) -> JSONResponse:
+    return federation_error_response(exc.status, exc.code, exc.message, exc.details)
+
+
 async def http_exception_handler(
-    _request: Request, exc: StarletteHTTPException
+    request: Request, exc: StarletteHTTPException
 ) -> JSONResponse:
     codes = {
+        400: "INVALID_REQUEST",
+        401: "TOKEN_INVALID",
+        403: "FORBIDDEN",
+        404: "NOT_FOUND",
+        409: "CONFLICT",
+        422: "VALIDATION_ERROR",
+        429: "RATE_LIMITED",
+    }
+    code = codes.get(exc.status_code, "HTTP_ERROR")
+    if _is_federation_path(request.url.path):
+        detail = exc.detail if isinstance(exc.detail, str) else str(exc.detail)
+        return federation_error_response(exc.status_code, code, detail)
+    legacy_codes = {
         400: "BAD_REQUEST",
         401: "UNAUTHORIZED",
         403: "FORBIDDEN",
@@ -50,14 +104,26 @@ async def http_exception_handler(
     }
     return _response(
         exc.status_code,
-        codes.get(exc.status_code, "HTTP_ERROR"),
+        legacy_codes.get(exc.status_code, "HTTP_ERROR"),
         exc.detail,
         exc.headers,
     )
 
 
+FEDERATION_ERROR_PREFIXES = (
+    "/api/auth/federated",
+    "/api/auth/federation",
+    "/api/auth/email/",
+    "/api/auth/set-password",
+)
+
+
+def _is_federation_path(path: str) -> bool:
+    return any(path.startswith(prefix) for prefix in FEDERATION_ERROR_PREFIXES)
+
+
 async def validation_exception_handler(
-    _request: Request, exc: RequestValidationError
+    request: Request, exc: RequestValidationError
 ) -> JSONResponse:
     fields = []
     for error in exc.errors():
@@ -70,20 +136,33 @@ async def validation_exception_handler(
         fields.append(
             {"field": field, "message": error.get("msg", "Nilai tidak valid.")}
         )
-    return _response(
-        422,
-        "VALIDATION_ERROR",
-        {"message": "Data yang dikirim tidak valid.", "fields": fields},
-    )
+    details = {"message": "Data yang dikirim tidak valid.", "fields": fields}
+    if _is_federation_path(request.url.path):
+        return federation_error_response(
+            422,
+            "VALIDATION_ERROR",
+            details["message"],
+            details,
+        )
+    return _response(422, "VALIDATION_ERROR", details)
 
 
-async def unhandled_exception_handler(_request: Request, exc: Exception) -> JSONResponse:
+async def unhandled_exception_handler(
+    request: Request, exc: Exception
+) -> JSONResponse:
     logger.exception("Unhandled application error")
+    if _is_federation_path(request.url.path):
+        return federation_error_response(
+            500,
+            "INTERNAL_ERROR",
+            "Terjadi kesalahan internal.",
+        )
     return _response(500, "INTERNAL_ERROR", "Terjadi kesalahan internal.")
 
 
 def register_exception_handlers(app: FastAPI) -> None:
     app.add_exception_handler(AppError, app_error_handler)
+    app.add_exception_handler(FederationError, federation_error_handler)
     app.add_exception_handler(StarletteHTTPException, http_exception_handler)
     app.add_exception_handler(RequestValidationError, validation_exception_handler)
     app.add_exception_handler(Exception, unhandled_exception_handler)

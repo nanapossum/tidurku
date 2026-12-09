@@ -23,10 +23,17 @@ export async function api(path, { token, method = 'GET', body } = {}) {
   if (response.status === 204) return null;
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
+    // Galat federasi memakai amplop { error: { code, message, details } }.
+    const federationError = data?.error;
     const detail = data?.detail;
-    const message = typeof detail === 'string' ? detail
-      : detail?.message || detail?.fields?.[0]?.message || data?.message;
-    throw new Error(message || `Permintaan gagal (${response.status}).`);
+    const message = federationError?.message
+      || (typeof detail === 'string' ? detail : detail?.message || detail?.fields?.[0]?.message)
+      || data?.message;
+    const error = new Error(message || `Permintaan gagal (${response.status}).`);
+    error.status = response.status;
+    error.code = federationError?.code || data?.code;
+    error.details = federationError?.details ?? detail;
+    throw error;
   }
   return data;
 }

@@ -17,7 +17,10 @@ class User(Base):
     )
     name: Mapped[str] = mapped_column(String(80), nullable=False)
     email: Mapped[str] = mapped_column(String(320), unique=True, index=True, nullable=False)
-    password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
+    # Akun yang lahir dari federasi tidak punya kata sandi lokal. Kolom dibuat
+    # nullable untuk database baru; database lama yang masih NOT NULL memakai
+    # placeholder aman (lihat FEDERATED_PASSWORD_PLACEHOLDER).
+    password_hash: Mapped[str | None] = mapped_column(String(255), nullable=True)
     age: Mapped[int] = mapped_column(Integer, nullable=False)
     city: Mapped[str | None] = mapped_column(String(60), nullable=True)
     lat: Mapped[float | None] = mapped_column(Float, nullable=True)
@@ -26,6 +29,10 @@ class User(Base):
     healthify_token: Mapped[str | None] = mapped_column(Text, nullable=True)
     share_sleep_data: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=True, server_default="1"
+    )
+    email_verified_at: Mapped[datetime | None] = mapped_column(
+        UTCDateTime(),
+        nullable=True,
     )
     created_at: Mapped[datetime] = mapped_column(
         UTCDateTime(),

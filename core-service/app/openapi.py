@@ -8,6 +8,16 @@ class ErrorResponse(BaseModel):
     detail: Any
 
 
+class FederationErrorDetail(BaseModel):
+    code: str
+    message: str
+    details: Any = None
+
+
+class FederationErrorResponse(BaseModel):
+    error: FederationErrorDetail
+
+
 ERROR_RESPONSES = {
     400: {
         "model": ErrorResponse,
@@ -74,4 +84,66 @@ ERROR_RESPONSES = {
             }
         },
     },
+}
+
+
+def _federation_response(description: str, code: str, message: str) -> dict[str, Any]:
+    return {
+        "model": FederationErrorResponse,
+        "description": description,
+        "content": {
+            "application/json": {
+                "example": {
+                    "error": {
+                        "code": code,
+                        "message": message,
+                        "details": None,
+                    }
+                }
+            }
+        },
+    }
+
+
+FEDERATION_ERROR_RESPONSES = {
+    400: _federation_response(
+        "Badan permintaan tidak valid.",
+        "INVALID_REQUEST",
+        "Permintaan tidak valid.",
+    ),
+    401: _federation_response(
+        "Token jaminan/token masuk tidak valid atau sudah dipakai ulang.",
+        "TOKEN_INVALID",
+        "Token tidak valid.",
+    ),
+    403: _federation_response(
+        "Pengguna belum menyetujui tautan ke aplikasi tujuan.",
+        "NOT_LINKED",
+        "Pengguna belum menautkan aplikasi tujuan.",
+    ),
+    404: _federation_response(
+        "Sumber daya federasi tidak ditemukan.",
+        "NOT_FOUND",
+        "Sumber daya tidak ditemukan.",
+    ),
+    409: _federation_response(
+        "Konflik penautan akun.",
+        "LINK_REQUIRES_PASSWORD",
+        "Akun lokal memerlukan kata sandi untuk ditautkan.",
+    ),
+    422: _federation_response(
+        "Data permintaan tidak valid.",
+        "VALIDATION_ERROR",
+        "Data yang dikirim tidak valid.",
+    ),
+    429: _federation_response(
+        "Terlalu banyak percobaan.",
+        "RATE_LIMITED",
+        "Terlalu banyak percobaan. Coba lagi nanti.",
+    ),
+    503: _federation_response(
+        "JWKS penerbit tidak dapat diambil.",
+        "ISSUER_UNAVAILABLE",
+        "Kunci publik penerbit sedang tidak tersedia.",
+    ),
 }
