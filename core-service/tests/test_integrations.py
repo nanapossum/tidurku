@@ -287,15 +287,14 @@ def test_healthify_link_is_private_and_wellbeing_synthesizes_personal_data(clien
     assert body["healthify"]["readiness"]["readiness"][0]["score"] == 74
     assert body["weatherRisk"]["status"] == "ok"
     assert body["weatherRisk"]["data"]["riskLevel"] == "tinggi"
-    assert body["teduh"] == {
-        "status": "ok",
-        "data": {
-            "average_mood_7d": 2.5,
-            "dominant_emotion": "cemas",
-            "who5_score": 42,
-        },
-    }
+    assert body["teduh"]["status"] == "ok"
+    assert body["teduh"]["data"]["average_mood_7d"] == 2.5
+    assert body["teduh"]["data"]["averageMood7d"] == 2.5
+    assert body["teduh"]["data"]["dominantEmotion"] == "cemas"
+    assert body["teduh"]["data"]["who5Score"] == 42
     assert body["teduhPersonal"]["who5_score"] == 42
+    assert body["teduhPersonal"]["averageMood7d"] == 2.5
+    assert body["teduhPersonal"]["who5Score"] == 42
     assert {item["source"] for item in body["sleepImpacts"]} == {
         "healthify", "teduh", "weather"
     }
@@ -404,17 +403,56 @@ def test_wellbeing_combines_sleep_teduh_and_index_in_parallel(client):
     assert response.status_code == 200
     body = response.json()
     assert body["sleep"]["weekStart"]
-    assert body["teduhPersonal"] == {
-        "status": "ok",
-        "wellbeing_score": 78,
-        "mood": "baik",
-    }
+    assert body["teduhPersonal"]["status"] == "ok"
+    assert body["teduhPersonal"]["wellbeing_score"] == 78
+    assert body["teduhPersonal"]["who5Score"] == 78
+    assert body["teduhPersonal"]["mood"] == "baik"
+    assert body["teduhPersonal"]["averageMood7d"] == "baik"
     assert body["teduhAggregate"]["status"] == "ok"
     assert body["teduhAggregate"]["index"] == 0.72
     assert sorted(paths) == [
         "/api/partner/users/teduh-user-456/wellbeing-summary",
         "/api/partner/wellbeing-index",
     ]
+
+
+def test_wellbeing_normalizes_current_teduh_payload_for_ui_and_impacts(client):
+    _, headers = register_user(client, "teduh-live-shape@example.com")
+    client.put(
+        "/api/integrations/teduh",
+        json={"teduh_user_id": "live-shape-user"},
+        headers=headers,
+    )
+
+    def handler(request):
+        if request.url.path.endswith("/wellbeing-summary"):
+            return httpx.Response(200, json={
+                "userId": "live-shape-user",
+                "averageMood7Days": 3.29,
+                "latestWho5Score": 64,
+                "updatedAt": "2026-12-10T04:17:49.213Z",
+            })
+        assert request.url.path == "/api/partner/wellbeing-index"
+        return httpx.Response(200, json={"index": 0.5})
+
+    async_client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
+    override_teduh(async_client)
+
+    response = client.get("/api/wellbeing", headers=headers)
+    assert response.status_code == 200
+    body = response.json()
+    data = body["teduh"]["data"]
+    assert data["averageMood7d"] == 3.29
+    assert data["averageMood7Days"] == 3.29
+    assert data["who5Score"] == 64
+    assert data["latestWho5Score"] == 64
+    assert body["teduhPersonal"]["averageMood7d"] == 3.29
+    assert body["teduhPersonal"]["who5Score"] == 64
+
+    impact = next(item for item in body["sleepImpacts"] if item["source"] == "teduh")
+    assert "3.29" in impact["description"]
+    assert "64" in impact["description"]
+    assert "belum memuat metrik" not in impact["description"]
 
 
 def test_wellbeing_clears_link_when_teduh_returns_403(client, db):

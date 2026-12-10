@@ -59,6 +59,47 @@ def sleep_summary(db: Session, user: User) -> dict[str, Any]:
     }
 
 
+# Teduh memakai beberapa bentuk nama kunci antar versi API. UI dan analisis
+# memakai kunci kanonis di bawah, sementara kunci asli tetap dipertahankan.
+_TEDUH_ALIASES: dict[str, tuple[str, ...]] = {
+    "averageMood7d": (
+        "averageMood7d",
+        "averageMood7Days",
+        "average_mood_7d",
+        "mood_average",
+        "averageMood",
+        "mood",
+    ),
+    "who5Score": (
+        "who5Score",
+        "latestWho5Score",
+        "who5_score",
+        "wellbeing_score",
+        "wellbeingScore",
+    ),
+    "dominantEmotion": (
+        "dominantEmotion",
+        "dominant_emotion",
+        "dominant_mood",
+        "dominantMood",
+    ),
+}
+
+
+def _normalize_teduh_summary(data: dict[str, Any]) -> dict[str, Any]:
+    """Tambahkan kunci kanonis agar bentuk respons Teduh yang berbeda tetap terbaca."""
+    normalized = dict(data)
+    for canonical, aliases in _TEDUH_ALIASES.items():
+        if normalized.get(canonical) is not None:
+            continue
+        for alias in aliases:
+            value = normalized.get(alias)
+            if value is not None:
+                normalized[canonical] = value
+                break
+    return normalized
+
+
 async def _teduh_personal(
     db: Session, user: User, client: TeduhClient
 ) -> dict[str, Any]:
@@ -77,7 +118,7 @@ async def _teduh_personal(
         summary_data = {**nested_data, **summary_data}
     return {
         "status": "ok",
-        "data": summary_data,
+        "data": _normalize_teduh_summary(summary_data),
     }
 
 
@@ -181,9 +222,30 @@ def build_sleep_impacts(
         })
 
     if teduh.get("status") == "ok":
-        mood = _first(teduh, "average_mood_7d", "averageMood7d", "mood_average", "averageMood", "mood")
-        emotion = _first(teduh, "dominant_emotion", "dominantEmotion", "dominant_mood", "dominantMood")
-        who5 = _first(teduh, "who5_score", "who5Score", "wellbeing_score", "wellbeingScore")
+        mood = _first(
+            teduh,
+            "averageMood7d",
+            "averageMood7Days",
+            "average_mood_7d",
+            "mood_average",
+            "averageMood",
+            "mood",
+        )
+        emotion = _first(
+            teduh,
+            "dominantEmotion",
+            "dominant_emotion",
+            "dominant_mood",
+            "dominantMood",
+        )
+        who5 = _first(
+            teduh,
+            "who5Score",
+            "latestWho5Score",
+            "who5_score",
+            "wellbeing_score",
+            "wellbeingScore",
+        )
         details = []
         if mood is not None:
             details.append(f"rata-rata mood 7 hari {mood}")

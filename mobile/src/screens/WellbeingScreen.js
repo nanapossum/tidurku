@@ -52,11 +52,11 @@ function metricFrom(payload) {
     ?? latest.average_score_7d ?? latest.averageScore7d ?? latest.averageScore7D ?? null;
 }
 function stockFrom(item) {
-  return item.remaining_stock ?? item.remainingStock ?? item.stock ?? item.quantity ?? item.remaining ?? null;
+  return item.stock_units ?? item.stockUnits ?? item.remaining_stock ?? item.remainingStock ?? item.stock ?? item.quantity ?? item.remaining ?? null;
 }
 
 export default function WellbeingScreen({ navigation }) {
-  const { token } = useSleep();
+  const { token, account, connectFederatedData } = useSleep();
   const [user, setUser] = useState(null);
   const [wellbeing, setWellbeing] = useState(null);
   const [teduhId, setTeduhId] = useState('');
@@ -129,6 +129,10 @@ export default function WellbeingScreen({ navigation }) {
     }
     await refresh();
   });
+  const loadFederatedPartner = provider => run(async () => {
+    await connectFederatedData(provider);
+    await refresh();
+  });
   const saveHealthifyToken = () => run(async () => {
     const cleaned = healthifyToken.replace(/^Bearer\s+/i, '').trim();
     if (!cleaned) throw new Error('Tempel access_token Healthify terlebih dahulu.');
@@ -175,6 +179,12 @@ export default function WellbeingScreen({ navigation }) {
   const teduh = personal.teduh || { status: 'not_linked', data: null };
   const mood = teduh.data || {};
   const sleep = personal.tidurku || {};
+  const readinessDays = Array.isArray(readinessData.days) ? readinessData.days : [];
+  const readinessRisk = readinessData.risk_score ?? readinessData.riskScore ?? null;
+  const readinessLevel = readinessData.risk_level ?? readinessData.riskLevel ?? null;
+  const stockDaysLeft = readinessData.stock_days_left ?? readinessData.stockDaysLeft ?? null;
+  const stockRunsOutOn = readinessData.stock_runs_out_on ?? readinessData.stockRunsOutOn ?? null;
+  const readinessAdvice = readinessData.advice ?? null;
 
   return <View style={{ flex: 1 }}><Screen title="Wellbeing & Koneksi" subtitle="Insight pribadi lintas aplikasi" onBack={navigation.goBack} tabs>
     {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
@@ -190,7 +200,9 @@ export default function WellbeingScreen({ navigation }) {
     <View style={panel}>
       <Text style={title}>Koneksi Teduh</Text>
       <Text style={muted}>1. Login ke Teduh. 2. Buka Pengaturan → Consents dan aktifkan izin untuk TidurKu. 3. Salin Teduh User ID dari profil Teduh, lalu tempelkan di bawah.</Text>
+      <Text style={muted}>Persetujuan akun bersama saja belum menautkan sumber data ke insight TidurKu. Tombol berikut menyimpan ID akun Teduh hasil federasi agar ringkasan mood dapat dimuat.</Text>
       <StatusBadge status={teduh.status} linked={Boolean(user?.teduhUserId)} />
+      {account?.federationConsents?.includes('teduh') ? <Action label={busy ? 'Menghubungkan dan memuat…' : 'Muat data Teduh lewat akun bersama'} onPress={() => loadFederatedPartner('teduh')} disabled={busy || loading} /> : null}
       {user?.teduhUserId ? <Text style={muted}>Teduh User ID: {user.teduhUserId}</Text> : <TextInput accessibilityLabel="Teduh User ID" value={teduhId} onChangeText={setTeduhId} autoCapitalize="none" autoCorrect={false} placeholder="Tempel Teduh User ID" placeholderTextColor={COLORS.muted} style={input} />}
       <Action label={busy ? 'Menghubungkan…' : user?.teduhUserId ? 'Putuskan Koneksi' : 'Hubungkan Teduh'} onPress={linkTeduh} disabled={busy || loading} secondary={Boolean(user?.teduhUserId)} />
       <StatusText status={teduh.status} service="Teduh" />
@@ -199,7 +211,9 @@ export default function WellbeingScreen({ navigation }) {
     <View style={panel}>
       <Text style={title}>Koneksi Healthify</Text>
       <Text style={muted}>1. Login di Healthify melalui POST /api/auth/login. 2. Salin nilai access_token dari respons login (berlaku 24 jam). 3. Tempel JWT di sini. Jangan tempel User ID atau seluruh respons JSON.</Text>
+      <Text style={muted}>Persetujuan akun bersama saja belum menautkan sumber data ke insight TidurKu. Tombol berikut menyimpan sesi Healthify hasil federasi agar data obat dan readiness dapat dimuat.</Text>
       <StatusBadge status={healthify.status} linked={Boolean(user?.hasHealthifyLinked)} />
+      {account?.federationConsents?.includes('healthify') ? <Action label={busy ? 'Menghubungkan dan memuat…' : 'Muat data Healthify lewat akun bersama'} onPress={() => loadFederatedPartner('healthify')} disabled={busy || loading} /> : null}
       {user?.hasHealthifyLinked && !showHealthifyToken ? <Text style={muted}>Token tersimpan dan tidak ditampilkan kembali.</Text> : <View style={styles.tokenRow}><TextInput accessibilityLabel="Token Healthify" value={healthifyToken} onChangeText={setHealthifyToken} autoCapitalize="none" autoCorrect={false} secureTextEntry={!tokenVisible} placeholder="access_token JWT" placeholderTextColor={COLORS.muted} style={[input, { flex: 1 }]} /><Pressable accessibilityRole="button" onPress={() => setTokenVisible(value => !value)}><Text style={styles.inlineAction}>{tokenVisible ? 'Sembunyikan' : 'Tampilkan'}</Text></Pressable></View>}
       {user?.hasHealthifyLinked && !showHealthifyToken ? <View style={styles.row}><View style={{ flex: 1 }}><Action label="Perbarui Token" onPress={() => setShowHealthifyToken(true)} disabled={busy || loading} secondary /></View><View style={{ flex: 1 }}><Action label={busy ? 'Memutuskan…' : 'Putuskan Koneksi'} onPress={unlinkHealthify} disabled={busy || loading} /></View></View> : <View style={styles.row}><View style={{ flex: 1 }}><Action label={busy ? 'Menyimpan…' : user?.hasHealthifyLinked ? 'Simpan Token Baru' : 'Hubungkan Healthify'} onPress={saveHealthifyToken} disabled={busy || loading} /></View>{user?.hasHealthifyLinked ? <View style={{ flex: 1 }}><Action label="Batal" onPress={() => { setShowHealthifyToken(false); setHealthifyToken(''); }} secondary /></View> : null}</View>}
       <StatusText status={healthify.status} service="Healthify" />
@@ -225,16 +239,22 @@ export default function WellbeingScreen({ navigation }) {
       <StatusText status={healthify.status} service="Healthify" />
       {medicines.length ? medicines.map((item, index) => <View key={String(item.id || item.name || index)} style={styles.listRow}><Text style={[muted, { flex: 1 }]}>{item.name || item.medicine_name || item.medicineName || 'Obat'}</Text><Text style={styles.label}>Stok: {stockFrom(item) ?? '—'}</Text></View>) : medicinesData.status === 'ok' ? <Text style={muted}>Belum ada obat aktif yang tercatat.</Text> : null}
       <Text style={styles.label}>Kesiapan 7 hari</Text>
-      {readiness.length ? readiness.slice(0, 7).map((item, index) => <Text key={String(item.date || item.id || index)} style={muted}>{item.date || item.recorded_at || `Hari ${index + 1}`} · skor {item.score ?? item.readiness_score ?? item.readinessScore ?? item.value ?? '—'}</Text>) : healthify.status === 'ok' ? <Text style={muted}>{metricFrom(readinessData) ?? 'Belum ada skor readiness.'}</Text> : null}
+      {readiness.length ? readiness.slice(0, 7).map((item, index) => <Text key={String(item.date || item.id || index)} style={muted}>{item.date || item.recorded_at || `Hari ${index + 1}`} · skor {item.score ?? item.readiness_score ?? item.readinessScore ?? item.value ?? '—'}</Text>) : null}
+      {readinessDays.length ? readinessDays.slice(0, 7).map((item, index) => <Text key={String(item.date || index)} style={muted}>{item.date || `Hari ${index + 1}`} · {item.humid ? 'lembap' : 'tidak lembap'}{item.rainy ? ' · hujan' : ''}</Text>) : null}
+      {readinessRisk != null || readinessLevel ? <View style={styles.listRow}><Text style={muted}>Risiko kesiapan</Text><Text style={styles.metric}>{readinessRisk ?? '—'}{readinessLevel ? ` · ${readinessLevel}` : ''}</Text></View> : null}
+      {stockDaysLeft != null ? <View style={styles.listRow}><Text style={muted}>Stok obat cukup</Text><Text style={styles.metric}>{stockDaysLeft} hari</Text></View> : null}
+      {stockRunsOutOn ? <Text style={muted}>Perkiraan stok habis: {stockRunsOutOn}</Text> : null}
+      {readinessAdvice ? <Text style={muted}>{readinessAdvice}</Text> : null}
+      {!readiness.length && !readinessDays.length && readinessRisk == null && !readinessAdvice && healthify.status === 'ok' ? <Text style={muted}>{metricFrom(readinessData) ?? 'Belum ada data kesiapan.'}</Text> : null}
     </View>
 
     <View style={panel}>
       <Text style={title}>Mood & WHO-5 · Teduh</Text>
       <StatusText status={teduh.status} service="Teduh" />
       {teduh.status === 'ok' ? <>
-        <View style={styles.listRow}><Text style={muted}>Rata-rata mood 7 hari</Text><Text style={styles.metric}>{mood.average_mood_7d ?? mood.averageMood7d ?? mood.mood_average ?? mood.averageMood ?? mood.mood ?? '—'}</Text></View>
-        <View style={styles.listRow}><Text style={muted}>Emosi dominan</Text><Text style={styles.metric}>{mood.dominant_emotion ?? mood.dominantEmotion ?? mood.dominant_mood ?? mood.dominantMood ?? '—'}</Text></View>
-        <View style={styles.listRow}><Text style={muted}>Skor WHO-5</Text><Text style={styles.metric}>{mood.who5_score ?? mood.who5Score ?? mood.wellbeing_score ?? mood.wellbeingScore ?? '—'}</Text></View>
+        <View style={styles.listRow}><Text style={muted}>Rata-rata mood 7 hari</Text><Text style={styles.metric}>{mood.averageMood7d ?? mood.averageMood7Days ?? mood.average_mood_7d ?? mood.mood_average ?? mood.averageMood ?? mood.mood ?? '—'}</Text></View>
+        <View style={styles.listRow}><Text style={muted}>Emosi dominan</Text><Text style={styles.metric}>{mood.dominantEmotion ?? mood.dominant_emotion ?? mood.dominant_mood ?? mood.dominantMood ?? '—'}</Text></View>
+        <View style={styles.listRow}><Text style={muted}>Skor WHO-5</Text><Text style={styles.metric}>{mood.who5Score ?? mood.latestWho5Score ?? mood.who5_score ?? mood.wellbeing_score ?? mood.wellbeingScore ?? '—'}</Text></View>
       </> : null}
     </View>
 
