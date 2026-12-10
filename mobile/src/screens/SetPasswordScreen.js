@@ -7,7 +7,7 @@ import { useSleep } from '../context/SleepContext';
 import { COLORS } from '../theme/colors';
 
 export default function SetPasswordScreen({ navigation }) {
-  const { account, setPassword } = useSleep();
+  const { account, setPassword: saveLocalPassword } = useSleep();
   const [currentPassword, setCurrentPassword] = useState('');
   const [password, setPassword] = useState('');
   const [confirmation, setConfirmation] = useState('');
@@ -28,7 +28,7 @@ export default function SetPasswordScreen({ navigation }) {
     }
     setBusy(true);
     try {
-      const result = await setPassword({ password, currentPassword });
+      const result = await saveLocalPassword({ password, currentPassword });
       setMessage(result.message || 'Kata sandi berhasil diperbarui.');
       setCurrentPassword('');
       setPassword('');

@@ -1,4 +1,4 @@
-import { api } from './api';
+import { exchangeFederatedToken, issueFederationToken } from './api';
 
 const DEFAULT_PARTNER_URLS = {
   teduh: 'https://teduh.stei.site/api',
@@ -26,20 +26,6 @@ function configuredUrl(provider) {
 
 export function partnerBaseUrl(provider) {
   return configuredUrl(provider);
-}
-
-function partnerError(provider, response, data) {
-  const federationError = data?.error;
-  const message = federationError?.message
-    || (typeof data?.detail === 'string' ? data.detail : data?.detail?.message)
-    || (response.status === 409
-      ? `Akun di ${PARTNER_LABELS[provider]} memerlukan kata sandi sekali untuk ditautkan.`
-      : `Layanan ${PARTNER_LABELS[provider]} sedang tidak dapat dihubungi.`);
-  const error = new Error(message);
-  error.status = response.status;
-  error.code = federationError?.code;
-  error.details = federationError?.details;
-  return error;
 }
 
 export function getPartnerSession(provider) {
@@ -71,33 +57,18 @@ export function getPartnerError(provider) {
 }
 
 async function requestPartnerToken(localToken, provider, password) {
-  const guarantee = await api('/api/auth/federation-token', {
-    token: localToken,
-    method: 'POST',
-    body: { audience: provider },
-  });
+  const guarantee = await issueFederationToken(localToken, provider);
   const base = configuredUrl(provider);
   if (!base) throw new Error(`Alamat API ${PARTNER_LABELS[provider]} belum diatur.`);
-  let response;
   try {
-    response = await fetch(`${base}/auth/federated`, {
-      method: 'POST',
-      headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        token: guarantee.token,
-        ...(password ? { password } : {}),
-      }),
-    });
-  } catch {
-    throw new Error(`Layanan ${PARTNER_LABELS[provider]} sedang tidak tersedia. TidurKu tetap bisa dipakai.`);
-  }
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    const error = partnerError(provider, response, data);
-    if (!error.code && response.status === 409) error.code = 'LINK_REQUIRES_PASSWORD';
+    return await exchangeFederatedToken(base, guarantee.token, password);
+  } catch (error) {
+    if (!error.code && error.status === 409) error.code = 'LINK_REQUIRES_PASSWORD';
+    if (error.code === 'ISSUER_UNAVAILABLE') {
+      error.message = `Layanan ${PARTNER_LABELS[provider]} sedang tidak tersedia. TidurKu tetap bisa dipakai.`;
+    }
     throw error;
   }
-  return data;
 }
 
 export async function ensurePartnerSession(localToken, provider, { password, force = false } = {}) {

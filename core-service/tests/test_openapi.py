@@ -38,10 +38,11 @@ def test_openapi_is_valid_and_documents_tags_security_examples_and_errors(client
         "/api/auth/email/",
         "/api/auth/set-password",
         "/api/.well-known/",
+        "/.well-known/",
     )
 
     for path, path_item in schema["paths"].items():
-        if not path.startswith("/api/") or path.startswith("/api/test-"):
+        if path.startswith("/api/test-"):
             continue
         for operation in path_item.values():
             if not isinstance(operation, dict) or "responses" not in operation:
@@ -76,6 +77,11 @@ def test_openapi_is_valid_and_documents_tags_security_examples_and_errors(client
 
     # Kontrak federasi terdokumentasi dengan keamanan yang tepat.
     assert "security" not in schema["paths"]["/api/.well-known/jwks.json"]["get"]
+    assert "security" not in schema["paths"]["/.well-known/jwks.json"]["get"]
+    assert schema["paths"]["/.well-known/jwks.json"]["get"]["summary"]
+    assert schema["paths"]["/.well-known/jwks.json"]["get"]["description"]
+    assert schema["paths"]["/api/.well-known/jwks.json"]["get"]["summary"]
+    assert schema["paths"]["/api/.well-known/jwks.json"]["get"]["description"]
     assert "security" not in schema["paths"]["/api/auth/federated"]["post"]
     assert schema["paths"]["/api/auth/federation-token"]["post"]["security"] == [
         {"BearerAuth": []}
