@@ -153,7 +153,7 @@ def send_password_reset_email(user: User, code: str) -> None:
         return
 
     if not settings.is_production:
-        logger.info(
+        logger.warning(
             "Kode reset kata sandi TidurKu (dev) untuk %s: %s",
             user.email,
             code,
