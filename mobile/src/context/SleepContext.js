@@ -1,5 +1,15 @@
 import { createContext, useContext, useEffect, useState } from 'react';
-import { api, sessionFromApi } from '../services/api';
+import {
+  api,
+  getFederationStatus,
+  grantFederationConsent as grantConsentRequest,
+  requestEmailVerification as requestVerificationRequest,
+  revokeFederationConsent as revokeConsentRequest,
+  sessionFromApi,
+  setLocalPassword,
+  unlinkFederation as unlinkFederationRequest,
+  verifyEmailToken,
+} from '../services/api';
 import {
   clearAllPartnerSessions,
   clearPartnerSession,
@@ -86,43 +96,29 @@ export function SleepProvider({ children }) {
   }, [token, account?.federationConsents]);
 
   async function refreshFederationStatus() {
-    const status = await api('/api/auth/federation/status', { token });
+    const status = await getFederationStatus(token);
     setAccount(current => current ? { ...current, ...federationFields(status) } : current);
     return status;
   }
 
   async function requestEmailVerification() {
-    return api('/api/auth/email/verify/request', { token, method: 'POST' });
+    return requestVerificationRequest(token);
   }
 
   async function verifyEmail(verificationToken) {
-    const result = await api('/api/auth/email/verify', {
-      method: 'POST',
-      body: { token: verificationToken.trim() },
-    });
+    const result = await verifyEmailToken(verificationToken.trim());
     await refreshFederationStatus();
     return result;
   }
 
   async function setPassword({ password, currentPassword }) {
-    const result = await api('/api/auth/set-password', {
-      token,
-      method: 'POST',
-      body: {
-        password,
-        ...(currentPassword ? { currentPassword } : {}),
-      },
-    });
+    const result = await setLocalPassword(token, password, currentPassword);
     await refreshFederationStatus();
     return result;
   }
 
   async function grantFederationConsent(provider) {
-    const status = await api('/api/auth/federation/consent', {
-      token,
-      method: 'POST',
-      body: { provider },
-    });
+    const status = await grantConsentRequest(token, provider);
     setAccount(current => current ? { ...current, ...federationFields(status) } : current);
     syncPartnerSessions(token, status.consents)
       .then(snapshot => setPartnerSessions(snapshot))
@@ -131,10 +127,7 @@ export function SleepProvider({ children }) {
   }
 
   async function revokeFederationConsent(provider) {
-    const status = await api(`/api/auth/federation/consent?provider=${encodeURIComponent(provider)}`, {
-      token,
-      method: 'DELETE',
-    });
+    const status = await revokeConsentRequest(token, provider);
     clearPartnerSession(provider);
     setAccount(current => current ? { ...current, ...federationFields(status) } : current);
     setPartnerSessions(partnerSessionSnapshot());
@@ -142,10 +135,7 @@ export function SleepProvider({ children }) {
   }
 
   async function unlinkFederation(provider) {
-    const result = await api(`/api/auth/federation/link${provider ? `?provider=${encodeURIComponent(provider)}` : ''}`, {
-      token,
-      method: 'DELETE',
-    });
+    const result = await unlinkFederationRequest(token, provider);
     if (provider) clearPartnerSession(provider);
     const status = await refreshFederationStatus();
     setPartnerSessions(partnerSessionSnapshot());
