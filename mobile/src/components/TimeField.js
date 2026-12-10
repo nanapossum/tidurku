@@ -5,7 +5,7 @@ import Button from './Button';
 import CustomInput from './CustomInput';
 import {COLORS} from '../theme/colors';
 
-export default function TimeField({label,value:time,onChangeText,error}) {
+export default function TimeField({label,value:time,onChangeText,error,hideLabel=false}) {
   const [draftTime,setDraftTime] = useState(null);
   function selectTime(date) {
     const time = [date.getHours(),date.getMinutes()].map(n=>String(n).padStart(2,'0')).join(':');
@@ -28,7 +28,7 @@ export default function TimeField({label,value:time,onChangeText,error}) {
   return <>
     <Pressable accessibilityRole="button" accessibilityLabel={label+', '+time} onPress={openClock}>
       <View pointerEvents="none">
-        <CustomInput label={label} value={time} error={error} editable={false}/>
+        <CustomInput label={hideLabel?undefined:label} accessibilityLabel={label} value={time} error={error} editable={false}/>
       </View>
     </Pressable>
     {draftTime && <Modal visible transparent animationType="fade" onRequestClose={()=>setDraftTime(null)}>

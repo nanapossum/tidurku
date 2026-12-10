@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import Screen from '../components/Screen';
 import Card from '../components/Card';
 import TabBar from '../components/TabBar';
@@ -28,7 +29,7 @@ export default function InsightScreen({ navigation }) {
       <View style={{ gap: 10 }}>{FACTORS.map(([key, title, detail]) => {
         const finding = insight.findings?.find(item => item.factor === key);
         return <View key={key} style={styles.factor}>
-          <View style={styles.stat}><Text style={styles.statValue}>{key === 'temperature' ? '°C' : key === 'caffeine' ? 'K' : 'L'}</Text><Text style={styles.statLabel}>{key === 'temperature' ? 'suhu' : 'faktor'}</Text></View>
+          <View style={styles.stat}><Ionicons name={key === 'temperature' ? 'thermometer-outline' : key === 'caffeine' ? 'cafe-outline' : 'phone-portrait-outline'} size={30} color="#FFFFFF" /></View>
           <View style={{ flex: 1, gap: 3 }}><Text style={styles.factorTitle}>{title}</Text><Text style={styles.message}>{finding?.message || 'Belum tersedia cukup data.'}</Text><Text style={styles.detail}>{detail}</Text></View>
         </View>;
       })}</View>
@@ -42,7 +43,7 @@ const styles = StyleSheet.create({
   planet: { position: 'absolute', right: 8, top: 10, width: 125, height: 105 },
   heroLabel: { color: '#59DCE8', fontFamily: 'Nunito', fontSize: 11 }, heroValue: { color: '#FFFFFF', fontFamily: 'Nunito', fontSize: 32 }, heroDetail: { color: '#CDB6FF', fontFamily: 'Inter', fontSize: 13 },
   factor: { minHeight: 76, flexDirection: 'row', alignItems: 'center', gap: 14, borderRadius: 18, borderWidth: 1, borderColor: '#E7DDF1', backgroundColor: '#FFFFFF', padding: 9 },
-  stat: { width: 72, minHeight: 58, borderRadius: 13, backgroundColor: '#6632BC', alignItems: 'center', justifyContent: 'center' }, statValue: { color: '#FFFFFF', fontFamily: 'Nunito', fontSize: 23 }, statLabel: { color: '#F2EAFF', fontFamily: 'Inter', fontSize: 10 },
+  stat: { width: 72, minHeight: 58, borderRadius: 13, backgroundColor: '#6632BC', alignItems: 'center', justifyContent: 'center' },
   factorTitle: { color: '#25183C', fontFamily: 'Nunito', fontSize: 16 }, message: { color: '#443453', fontFamily: 'Inter', fontSize: 12, lineHeight: 16 }, detail: { color: '#62536F', fontFamily: 'Inter', fontSize: 11, lineHeight: 15 },
   explanation: { padding: 16, gap: 8, backgroundColor: '#E2F5FF', borderRadius: 18 }, explanationTitle: { color: '#235579', fontFamily: 'Nunito', fontSize: 15 }, explanationText: { color: '#235579', fontFamily: 'Inter', fontSize: 12, lineHeight: 18 },
 });

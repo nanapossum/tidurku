@@ -45,6 +45,7 @@ export default function LoginScreen({navigation}) {
         <View><CustomInput label="Kata sandi" placeholder="Masukkan kata sandi" secureTextEntry={!visible} {...form.field('password')}/>
           <Pressable accessibilityLabel="Tampilkan atau sembunyikan kata sandi" hitSlop={8} onPress={()=>setVisible(!visible)} style={{position:'absolute',right:12,top:35}}><Ionicons name={visible?'eye-off-outline':'eye-outline'} size={18} color={COLORS.muted}/></Pressable>
         </View>
+        {!registering && <Pressable accessibilityRole="button" onPress={() => navigation.navigate('ForgotPassword', { email: form.values.email.trim() })} style={{ alignSelf: 'flex-end', paddingVertical: 8 }}><Text style={{ color: COLORS.primary, fontFamily: 'Nunito' }}>Lupa sandi?</Text></Pressable>}
         {registering && <CustomInput label="Usia" unit="tahun" placeholder="Contoh: 21" keyboardType="number-pad" {...form.field('age')}/>}
         <Button title={registering?'Daftar':'Masuk'} onPress={()=>form.submit(submit)}/>
         <Text accessibilityRole="button" onPress={switchMode} style={{textAlign:'center',padding:12,color:COLORS.primary,fontFamily:'Nunito'}}>{registering?'Sudah punya akun? Masuk':'Belum punya akun? Daftar'}</Text>
