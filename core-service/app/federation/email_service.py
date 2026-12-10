@@ -73,7 +73,10 @@ def send_verification_email(user: User, token: str) -> None:
         f"Halo {user.name},\n\n"
         "Klik tautan berikut untuk memverifikasi email akun TidurKu kamu:\n"
         f"{link}\n\n"
-        "Tautan berlaku 24 jam dan hanya dapat dipakai sekali.\n"
+        "Bila tautan tidak bisa dibuka, tempel kode verifikasi berikut di "
+        "aplikasi TidurKu pada bagian \"Punya kode verifikasi?\":\n"
+        f"{token}\n\n"
+        "Kode berlaku 24 jam dan hanya dapat dipakai sekali.\n"
         "Abaikan email ini bila kamu tidak meminta verifikasi."
     )
 
