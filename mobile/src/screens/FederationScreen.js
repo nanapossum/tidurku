@@ -17,22 +17,26 @@ function ProviderCard({
   onConsent,
   onOpen,
   onUnlink,
+  compact = false,
+  expanded = false,
 }) {
   const label = PARTNER_LABELS[provider];
   const consentActive = account.federationConsents.includes(provider);
   const inbound = account.federationLinks.find(link => link.issuer === provider);
   const partner = partnerSessions[provider];
 
-  return <View style={{ backgroundColor: 'white', borderRadius: 18, padding: 18, gap: 10 }}>
-    <Text style={{ fontFamily: 'Nunito', fontSize: 19, color: COLORS.text }}>Tautkan ke {label}</Text>
+  return <View style={compact ? { gap: 10 } : { backgroundColor: 'white', borderRadius: 18, padding: 18, gap: 10 }}>
+    {!compact && <Text style={{ fontFamily: 'Nunito', fontSize: 16, color: COLORS.text }}>Akun bersama · {label}</Text>}
+    {!compact || !consentActive ? <>
     <Text style={{ color: COLORS.muted, fontFamily: 'Inter', lineHeight: 19 }}>
-      TidurKu akan membuat token jaminan EdDSA berumur 120 detik agar kamu masuk ke {label} tanpa mengetik email dan kata sandi lagi.
+      {compact ? `Izinkan akun TidurKu dipakai untuk masuk ke ${label}.` : `TidurKu akan membuat token jaminan EdDSA berumur 120 detik agar kamu masuk ke ${label} tanpa mengetik email dan kata sandi lagi.`}
     </Text>
-    <Text style={{ backgroundColor: COLORS.surface, color: COLORS.text, borderRadius: 12, padding: 12, fontFamily: 'Inter', fontSize: 12, lineHeight: 18 }}>
+    </> : null}
+    {!compact ? <Text style={{ backgroundColor: COLORS.surface, color: COLORS.text, borderRadius: 12, padding: 12, fontFamily: 'Inter', fontSize: 12, lineHeight: 18 }}>
       {FEDERATION_DATA_NOTE}
-    </Text>
-    {inbound ? <Text style={{ color: '#237B69', fontFamily: 'Nunito' }}>Tautan identitas {label} aktif (sub {inbound.subject}).</Text> : null}
-    {partner?.connected ? <Text style={{ color: '#237B69', fontFamily: 'Nunito' }}>
+    </Text> : null}
+    {inbound && (!compact || expanded) ? <Text style={{ color: '#237B69', fontFamily: 'Nunito' }}>Tautan akun {label} aktif.</Text> : null}
+    {partner?.connected && (!compact || expanded) ? <Text style={{ color: '#237B69', fontFamily: 'Nunito' }}>
       Sesi {label} aktif sampai {new Date(partner.expiresAt).toLocaleTimeString()}.
     </Text> : null}
 
@@ -43,20 +47,21 @@ function ProviderCard({
     /> : <>
       <Button
         title={busy === `open-${provider}` ? `Membuka ${label}…` : `Buka ${label}`}
+        variant="outline"
         disabled={Boolean(busy)}
         onPress={() => onOpen(provider)}
       />
-      <Button
+      {(!compact || expanded) && <Button
         title={busy === `unlink-${provider}` ? 'Memutuskan…' : 'Putuskan Tautan'}
         variant="danger"
         disabled={Boolean(busy)}
         onPress={() => onUnlink(provider)}
-      />
+      />}
     </>}
   </View>;
 }
 
-export default function FederationScreen({ navigation }) {
+export function FederationContent({ navigation, provider: selectedProvider, expanded = false }) {
   const {
     account,
     partnerSessions,
@@ -103,8 +108,8 @@ export default function FederationScreen({ navigation }) {
     }
   }
 
-  return <Screen title="Akun bersama" subtitle="Teduh · Healthify · TidurKu" onBack={() => navigation.goBack()}>
-    <View style={{ backgroundColor: 'white', borderRadius: 18, padding: 18, gap: 8 }}>
+  return <>
+    {!selectedProvider ? <View style={{ backgroundColor: 'white', borderRadius: 18, padding: 18, gap: 8 }}>
       <Text style={{ fontFamily: 'Nunito', fontSize: 18, color: COLORS.text }}>Satu akun, tiga aplikasi</Text>
       <Text style={{ color: COLORS.muted, fontFamily: 'Inter', lineHeight: 20 }}>
         Persetujuan di bawah bersifat eksplisit. Tanpa persetujuanmu, TidurKu tidak menerbitkan token jaminan ke aplikasi mana pun.
@@ -113,17 +118,19 @@ export default function FederationScreen({ navigation }) {
         Email {account.emailVerified ? 'sudah terverifikasi' : 'belum terverifikasi'}.
       </Text>
       {!account.emailVerified ? <Button title="Verifikasi email dulu" variant="outline" onPress={() => navigation.navigate('EmailVerification')} /> : null}
-    </View>
+    </View> : null}
 
     {!!message && <Text accessibilityRole="alert" style={{ backgroundColor: '#E7F7EF', color: '#237B69', padding: 12, borderRadius: 12 }}>{message}</Text>}
     {!!error && <Text accessibilityRole="alert" style={{ backgroundColor: '#FFE5F0', color: COLORS.danger, padding: 12, borderRadius: 12 }}>{error}</Text>}
 
-    {PROVIDERS.map(provider => <ProviderCard
+    {(selectedProvider ? [selectedProvider] : PROVIDERS).map(provider => <ProviderCard
       key={provider}
       provider={provider}
       account={account}
       partnerSessions={partnerSessions}
       busy={busy}
+      compact={Boolean(selectedProvider)}
+      expanded={expanded}
       onConsent={target => run(`consent-${target}`, async () => {
         await grantFederationConsent(target);
         setMessage(`Persetujuan "Tautkan ke ${PARTNER_LABELS[target]}" tersimpan.`);
@@ -163,5 +170,11 @@ export default function FederationScreen({ navigation }) {
         }}
       />
     </View>}
+  </>;
+}
+
+export default function FederationScreen({ navigation }) {
+  return <Screen title="Koneksi aplikasi" subtitle="Teduh · Healthify" onBack={() => navigation.goBack()}>
+    <FederationContent navigation={navigation} />
   </Screen>;
 }

@@ -56,7 +56,6 @@ export default function HomeScreen({navigation}) {
         </Pressable>
       </HeroCard>
       <Card title="Untuk malam ini" subtitle={last && durationHours(last)<Number(targetHours)?'Coba bersiap tidur 30 menit lebih awal.':'Pertahankan jadwal tidur yang konsisten.'}/>
-      <Button variant="outline" title="Lihat wawasan lingkungan" onPress={()=>navigation.navigate('Wawasan')}/>
     </> : last ? <>
       <Text style={{color:'white',fontFamily:'Inter'}}>{new Date(last.end).toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long'})}</Text>
       <HeroCard label="SKOR TIDUR TERAKHIR" value={sleepScore(last,targetHours)} suffix='/ 100' detail={formatDuration(durationHours(last))+' · '+clock(last.start)+' – '+clock(last.end)}/>
@@ -67,5 +66,6 @@ export default function HomeScreen({navigation}) {
       <Button title="+ Catat tidur" onPress={()=>navigation.navigate('Catat')}/>
       <Card title="Kapan pola muncul?" subtitle="Skor tersedia setelah sesi pertama. TidurKu perlu minimal 3 sesi untuk melihat pola."/>
     </>}
+    {tab===0 && <Button variant="outline" title="Lihat wawasan tidur" onPress={()=>navigation.navigate('Wawasan')}/>}
   </Screen>;
 }

@@ -191,6 +191,7 @@ def build_sleep_impacts(
 ) -> list[dict[str, str]]:
     impacts: list[dict[str, str]] = []
     medicines = _items(healthify.get("medicines"), "medicines")
+    other_medicines: list[str] = []
     for medicine in medicines:
         is_active = _first(medicine, "is_active", "isActive", "active")
         medicine_status = _first(medicine, "status", "state")
@@ -212,13 +213,28 @@ def build_sleep_impacts(
         )
         if effect:
             message = f"{name}: {effect}{sleep_context} Ini pengamatan umum, bukan penilaian interaksi atau saran mengubah obat."
+            impacts.append({
+                "source": "healthify",
+                "severity": "warning",
+                "title": f"Obat dan tidur: {name}",
+                "description": message,
+            })
         else:
-            message = f"{name} tercatat di lemari obat Healthify.{sleep_context} Data ini belum cukup untuk menyimpulkan efek obat terhadap tidur."
+            other_medicines.append(name)
+
+    if other_medicines:
+        names = ", ".join(dict.fromkeys(other_medicines))
+        sleep_summary = (
+            f"Rata-rata tidur 7 hari {sleep['averageDurationHours7d']} jam dari target {sleep['goalHours']} jam; "
+            f"skor tidur terbaru {sleep['latestSleepScore']}."
+            if sleep.get("averageDurationHours7d") is not None and sleep.get("latestSleepScore") is not None
+            else "Catatan tidur belum tersedia untuk periode yang sama."
+        )
         impacts.append({
             "source": "healthify",
-            "severity": "warning" if effect else "info",
-            "title": f"Obat dan tidur: {name}",
-            "description": message,
+            "severity": "info",
+            "title": "Catatan obat dan tidur",
+            "description": f"Lemari obat Healthify: {names}. {sleep_summary}",
         })
 
     if teduh.get("status") == "ok":

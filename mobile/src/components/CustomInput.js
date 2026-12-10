@@ -5,7 +5,7 @@ import { COLORS } from '../theme/colors';
 export default function CustomInput({ label, error, icon, unit, ...inputProps }) {
   return (
     <View style={styles.field}>
-      <Text style={styles.label}>{label}</Text>
+      {label ? <Text style={styles.label}>{label}</Text> : null}
       <View style={[styles.control, error && styles.invalid]}>
         {icon ? <Ionicons name={icon} size={20} color={COLORS.accent} /> : null}
         <TextInput accessibilityLabel={unit ? label + ', ' + unit : label} placeholderTextColor={COLORS.muted} {...inputProps} style={styles.input} />
