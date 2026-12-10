@@ -148,6 +148,35 @@ export function SleepProvider({ children }) {
     return session;
   }
 
+  async function connectFederatedData(provider) {
+    if (!account?.federationConsents?.includes(provider)) {
+      const error = new Error(`Setujui tautan ke ${provider} terlebih dahulu.`);
+      error.code = 'NOT_LINKED';
+      throw error;
+    }
+    const session = await ensurePartnerSession(token, provider);
+    if (!session.user?.id) {
+      throw new Error(`ID akun ${provider} tidak diterima dari layanan partner.`);
+    }
+    if (provider === 'teduh') {
+      await api('/api/integrations/teduh', {
+        token,
+        method: 'PUT',
+        body: { teduh_user_id: String(session.user.id) },
+      });
+    } else if (provider === 'healthify') {
+      await api('/api/integrations/healthify', {
+        token,
+        method: 'PUT',
+        body: { access_token: session.accessToken },
+      });
+    } else {
+      throw new Error('Penyedia federasi tidak dikenal.');
+    }
+    setPartnerSessions(partnerSessionSnapshot());
+    return session;
+  }
+
   async function login({ email, password }) {
     const result = await api('/api/auth/login', { method: 'POST', body: { email: email.trim(), password } });
     await loadAccount(result.accessToken);
@@ -233,6 +262,7 @@ export function SleepProvider({ children }) {
       revokeFederationConsent,
       unlinkFederation,
       openPartner,
+      connectFederatedData,
       refreshFederationStatus,
     }}>
       {children}
