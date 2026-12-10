@@ -20,6 +20,17 @@ class IdentitySchema(BaseModel):
     )
 
 
+def _validate_new_password(value: str) -> str:
+    """Aturan kata sandi baru: 8–72 byte UTF-8 (sama dengan registrasi)."""
+    try:
+        length = len(value.encode("utf-8"))
+    except UnicodeEncodeError as error:
+        raise ValueError("Password harus berupa teks UTF-8.") from error
+    if not 8 <= length <= 72:
+        raise ValueError("Password harus berukuran 8–72 byte UTF-8.")
+    return value
+
+
 class RegisterIn(IdentitySchema):
     model_config = ConfigDict(
         json_schema_extra={
@@ -43,13 +54,7 @@ class RegisterIn(IdentitySchema):
     @field_validator("password")
     @classmethod
     def validate_password_bytes(cls, value: str) -> str:
-        try:
-            length = len(value.encode("utf-8"))
-        except UnicodeEncodeError as error:
-            raise ValueError("Password harus berupa teks UTF-8.") from error
-        if not 8 <= length <= 72:
-            raise ValueError("Password harus berukuran 8–72 byte UTF-8.")
-        return value
+        return _validate_new_password(value)
 
 
 class LoginIn(IdentitySchema):
@@ -76,6 +81,39 @@ class LoginIn(IdentitySchema):
         if length > 72:
             raise ValueError("Password tidak boleh lebih dari 72 byte UTF-8.")
         return value
+
+
+class PasswordResetRequestIn(IdentitySchema):
+    model_config = ConfigDict(
+        json_schema_extra={"examples": [{"email": "nara@example.com"}]}
+    )
+    email: EmailStr
+
+
+class PasswordResetIn(IdentitySchema):
+    model_config = ConfigDict(
+        json_schema_extra={
+            "examples": [
+                {
+                    "email": "nara@example.com",
+                    "token": "K7PQ2M9X",
+                    "password": "kata-sandi-baru-yang-kuat",
+                }
+            ]
+        }
+    )
+    email: EmailStr
+    token: str = Field(min_length=1, max_length=128)
+    password: str
+
+    @field_validator("password")
+    @classmethod
+    def validate_password_bytes(cls, value: str) -> str:
+        return _validate_new_password(value)
+
+
+class MessageOut(IdentitySchema):
+    message: str
 
 
 class UserOut(IdentitySchema):

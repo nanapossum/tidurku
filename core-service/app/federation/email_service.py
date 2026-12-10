@@ -66,6 +66,50 @@ def create_email_verification(db: Session, user: User) -> str | None:
     return token
 
 
+def _send_email(to: str, subject: str, text: str) -> bool:
+    """Kirim lewat Resend/SMTP. Kembalikan True bila salah satu berhasil."""
+    if settings.resend_api_key.strip():
+        try:
+            response = httpx.post(
+                "https://api.resend.com/emails",
+                headers={
+                    "Authorization": f"Bearer {settings.resend_api_key.strip()}",
+                    "Content-Type": "application/json",
+                },
+                json={
+                    "from": settings.email_from,
+                    "to": [to],
+                    "subject": subject,
+                    "text": text,
+                },
+                timeout=10.0,
+            )
+            response.raise_for_status()
+            return True
+        except Exception:  # noqa: BLE001 - verifikasi tidak boleh menggagalkan request
+            logger.exception("Pengiriman email lewat Resend gagal.")
+
+    if settings.smtp_host.strip():
+        try:
+            message = EmailMessage()
+            message["From"] = settings.email_from
+            message["To"] = to
+            message["Subject"] = subject
+            message.set_content(text)
+            context = ssl.create_default_context()
+            with smtplib.SMTP(settings.smtp_host, settings.smtp_port, timeout=10) as smtp:
+                if settings.smtp_use_tls:
+                    smtp.starttls(context=context)
+                if settings.smtp_username:
+                    smtp.login(settings.smtp_username, settings.smtp_password)
+                smtp.send_message(message)
+            return True
+        except Exception:  # noqa: BLE001
+            logger.exception("Pengiriman email lewat SMTP gagal.")
+
+    return False
+
+
 def send_verification_email(user: User, token: str) -> None:
     link = verification_link(token)
     subject = "Verifikasi email TidurKu"
@@ -80,44 +124,8 @@ def send_verification_email(user: User, token: str) -> None:
         "Abaikan email ini bila kamu tidak meminta verifikasi."
     )
 
-    if settings.resend_api_key.strip():
-        try:
-            response = httpx.post(
-                "https://api.resend.com/emails",
-                headers={
-                    "Authorization": f"Bearer {settings.resend_api_key.strip()}",
-                    "Content-Type": "application/json",
-                },
-                json={
-                    "from": settings.email_from,
-                    "to": [user.email],
-                    "subject": subject,
-                    "text": text,
-                },
-                timeout=10.0,
-            )
-            response.raise_for_status()
-            return
-        except Exception:  # noqa: BLE001 - verifikasi tidak boleh menggagalkan request
-            logger.exception("Pengiriman email verifikasi lewat Resend gagal.")
-
-    if settings.smtp_host.strip():
-        try:
-            message = EmailMessage()
-            message["From"] = settings.email_from
-            message["To"] = user.email
-            message["Subject"] = subject
-            message.set_content(text)
-            context = ssl.create_default_context()
-            with smtplib.SMTP(settings.smtp_host, settings.smtp_port, timeout=10) as smtp:
-                if settings.smtp_use_tls:
-                    smtp.starttls(context=context)
-                if settings.smtp_username:
-                    smtp.login(settings.smtp_username, settings.smtp_password)
-                smtp.send_message(message)
-            return
-        except Exception:  # noqa: BLE001
-            logger.exception("Pengiriman email verifikasi lewat SMTP gagal.")
+    if _send_email(user.email, subject, text):
+        return
 
     if not settings.is_production:
         # Hanya mode pengembangan: tautan/token boleh tercetak agar bisa diuji
@@ -127,6 +135,33 @@ def send_verification_email(user: User, token: str) -> None:
     else:
         logger.warning(
             "Penyedia email belum dikonfigurasi; email verifikasi tidak terkirim."
+        )
+
+
+def send_password_reset_email(user: User, code: str) -> None:
+    subject = "Kode reset kata sandi TidurKu"
+    text = (
+        f"Halo {user.name},\n\n"
+        "Kami menerima permintaan untuk mengatur ulang kata sandi akun "
+        "TidurKu kamu. Tempel kode reset berikut di aplikasi TidurKu:\n\n"
+        f"{code}\n\n"
+        "Kode berlaku 15 menit dan hanya dapat dipakai sekali.\n"
+        "Abaikan email ini bila kamu tidak meminta reset kata sandi."
+    )
+
+    if _send_email(user.email, subject, text):
+        return
+
+    if not settings.is_production:
+        logger.info(
+            "Kode reset kata sandi TidurKu (dev) untuk %s: %s",
+            user.email,
+            code,
+        )
+    else:
+        logger.warning(
+            "Penyedia email belum dikonfigurasi; email reset kata sandi "
+            "tidak terkirim."
         )
 
 

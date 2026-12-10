@@ -8,6 +8,10 @@ class ErrorResponse(BaseModel):
     detail: Any
 
 
+class DetailErrorResponse(BaseModel):
+    detail: str
+
+
 class FederationErrorDetail(BaseModel):
     code: str
     message: str
@@ -103,6 +107,50 @@ def _federation_response(description: str, code: str, message: str) -> dict[str,
             }
         },
     }
+
+
+def _detail_only_response(description: str, detail: str) -> dict[str, Any]:
+    return {
+        "model": DetailErrorResponse,
+        "description": description,
+        "content": {
+            "application/json": {
+                "example": {"detail": detail},
+            }
+        },
+    }
+
+
+PASSWORD_RESET_ERROR_RESPONSES = {
+    400: _detail_only_response(
+        "Kode reset tidak valid, kedaluwarsa, atau sudah dipakai.",
+        "Kode reset tidak valid atau sudah kedaluwarsa.",
+    ),
+    401: _detail_only_response(
+        "Permintaan tidak terautentikasi (tidak dipakai endpoint reset).",
+        "Autentikasi diperlukan.",
+    ),
+    404: _detail_only_response(
+        "Sumber daya tidak ditemukan.",
+        "Sumber daya tidak ditemukan.",
+    ),
+    409: _detail_only_response(
+        "Permintaan bertentangan dengan data yang ada.",
+        "Data bertentangan dengan sumber daya yang ada.",
+    ),
+    422: _detail_only_response(
+        "Data permintaan tidak valid.",
+        "Data yang dikirim tidak valid.",
+    ),
+    429: _detail_only_response(
+        "Terlalu banyak permintaan atau percobaan.",
+        "Terlalu banyak permintaan. Coba lagi nanti.",
+    ),
+    500: _detail_only_response(
+        "Terjadi kesalahan internal.",
+        "Terjadi kesalahan internal.",
+    ),
+}
 
 
 FEDERATION_ERROR_RESPONSES = {

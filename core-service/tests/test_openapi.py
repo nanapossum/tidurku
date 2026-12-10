@@ -40,6 +40,7 @@ def test_openapi_is_valid_and_documents_tags_security_examples_and_errors(client
         "/api/.well-known/",
         "/.well-known/",
     )
+    password_reset_prefixes = ("/api/auth/password/reset",)
 
     for path, path_item in schema["paths"].items():
         if path.startswith("/api/test-"):
@@ -55,11 +56,12 @@ def test_openapi_is_valid_and_documents_tags_security_examples_and_errors(client
                 status in operation["responses"]
                 for status in ("401", "404", "409", "422")
             )
-            expected_model = (
-                "FederationErrorResponse"
-                if path.startswith(federation_prefixes)
-                else "ErrorResponse"
-            )
+            if path.startswith(password_reset_prefixes):
+                expected_model = "DetailErrorResponse"
+            elif path.startswith(federation_prefixes):
+                expected_model = "FederationErrorResponse"
+            else:
+                expected_model = "ErrorResponse"
             for status in ("401", "404", "409", "422"):
                 error_schema = operation["responses"][status]["content"][
                     "application/json"
@@ -95,6 +97,9 @@ def test_openapi_is_valid_and_documents_tags_security_examples_and_errors(client
     assert "/api/auth/email/verify/request" in schema["paths"]
     assert "/api/auth/email/verify" in schema["paths"]
     assert "/api/auth/set-password" in schema["paths"]
+    assert "/api/auth/password/reset/request" in schema["paths"]
+    assert "/api/auth/password/reset" in schema["paths"]
+    assert "DetailErrorResponse" in schema["components"]["schemas"]
 
 
 def test_gateway_limits_body_timeouts_and_never_logs_auth_headers():
