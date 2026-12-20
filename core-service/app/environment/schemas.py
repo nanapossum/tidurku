@@ -19,6 +19,15 @@ class EnvironmentFindingOut(EnvironmentSchema):
     message: str
 
 
+class WeatherRiskOut(EnvironmentSchema):
+    status: Literal["ok", "unavailable", "not_configured"]
+    risk_score: int | None
+    risk_level: str | None
+    humid_days: int | None
+    rainy_days: int | None
+    horizon_days: int | None
+
+
 class EnvironmentInsightOut(EnvironmentSchema):
     model_config = ConfigDict(
         json_schema_extra={
@@ -36,6 +45,14 @@ class EnvironmentInsightOut(EnvironmentSchema):
                             "message": "Kecenderungan positif teramati.",
                         }
                     ],
+                    "weatherRisk": {
+                        "status": "ok",
+                        "riskScore": 77,
+                        "riskLevel": "tinggi",
+                        "humidDays": 7,
+                        "rainyDays": 3,
+                        "horizonDays": 7,
+                    },
                     "disclaimer": "Hasil ini hanya menggambarkan korelasi.",
                 }
             ]
@@ -46,4 +63,5 @@ class EnvironmentInsightOut(EnvironmentSchema):
     min_required: int = 7
     temperature_available: bool
     findings: list[EnvironmentFindingOut]
+    weather_risk: WeatherRiskOut
     disclaimer: str

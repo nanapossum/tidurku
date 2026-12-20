@@ -20,6 +20,17 @@ class IdentitySchema(BaseModel):
     )
 
 
+def _validate_new_password(value: str) -> str:
+    """Aturan kata sandi baru: 8–72 byte UTF-8 (sama dengan registrasi)."""
+    try:
+        length = len(value.encode("utf-8"))
+    except UnicodeEncodeError as error:
+        raise ValueError("Password harus berupa teks UTF-8.") from error
+    if not 8 <= length <= 72:
+        raise ValueError("Password harus berukuran 8–72 byte UTF-8.")
+    return value
+
+
 class RegisterIn(IdentitySchema):
     model_config = ConfigDict(
         json_schema_extra={
@@ -43,13 +54,7 @@ class RegisterIn(IdentitySchema):
     @field_validator("password")
     @classmethod
     def validate_password_bytes(cls, value: str) -> str:
-        try:
-            length = len(value.encode("utf-8"))
-        except UnicodeEncodeError as error:
-            raise ValueError("Password harus berupa teks UTF-8.") from error
-        if not 8 <= length <= 72:
-            raise ValueError("Password harus berukuran 8–72 byte UTF-8.")
-        return value
+        return _validate_new_password(value)
 
 
 class LoginIn(IdentitySchema):
@@ -78,6 +83,39 @@ class LoginIn(IdentitySchema):
         return value
 
 
+class PasswordResetRequestIn(IdentitySchema):
+    model_config = ConfigDict(
+        json_schema_extra={"examples": [{"email": "nara@example.com"}]}
+    )
+    email: EmailStr
+
+
+class PasswordResetIn(IdentitySchema):
+    model_config = ConfigDict(
+        json_schema_extra={
+            "examples": [
+                {
+                    "email": "nara@example.com",
+                    "token": "K7PQ2M9X",
+                    "password": "kata-sandi-baru-yang-kuat",
+                }
+            ]
+        }
+    )
+    email: EmailStr
+    token: str = Field(min_length=1, max_length=128)
+    password: str
+
+    @field_validator("password")
+    @classmethod
+    def validate_password_bytes(cls, value: str) -> str:
+        return _validate_new_password(value)
+
+
+class MessageOut(IdentitySchema):
+    message: str
+
+
 class UserOut(IdentitySchema):
     model_config = ConfigDict(
         json_schema_extra={
@@ -97,6 +135,11 @@ class UserOut(IdentitySchema):
     email: EmailStr
     age: int
     city: str | None
+    lat: float | None = None
+    lon: float | None = None
+    teduh_user_id: str | None = None
+    share_sleep_data: bool = True
+    has_healthify_linked: bool = False
 
 
 class TokenOut(IdentitySchema):
@@ -131,6 +174,9 @@ class UserUpdate(IdentitySchema):
     name: str | None = Field(default=None, min_length=1, max_length=80)
     age: int | None = Field(default=None, ge=10, le=120)
     city: str | None = Field(default=None, max_length=60)
+    lat: float | None = Field(default=None, ge=-90, le=90)
+    lon: float | None = Field(default=None, ge=-180, le=180)
+    share_sleep_data: bool = True
 
     @model_validator(mode="after")
     def validate_update(self) -> "UserUpdate":

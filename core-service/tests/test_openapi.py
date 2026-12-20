@@ -9,12 +9,15 @@ def test_openapi_is_valid_and_documents_tags_security_examples_and_errors(client
     tags = {tag["name"] for tag in schema["tags"]}
     assert tags == {
         "Identity",
+        "Federation",
         "Tracking",
         "Goals",
         "Analysis",
         "Reminders",
         "Environment",
+        "Integrations",
         "Public",
+        "Partner",
         "System",
     }
 
@@ -29,8 +32,18 @@ def test_openapi_is_valid_and_documents_tags_security_examples_and_errors(client
     assert "examples" in schema["components"]["schemas"]["SleepSessionIn"]
     assert "examples" in schema["components"]["schemas"]["CityScoreAggregateOut"]
 
+    federation_prefixes = (
+        "/api/auth/federated",
+        "/api/auth/federation",
+        "/api/auth/email/",
+        "/api/auth/set-password",
+        "/api/.well-known/",
+        "/.well-known/",
+    )
+    password_reset_prefixes = ("/api/auth/password/reset",)
+
     for path, path_item in schema["paths"].items():
-        if not path.startswith("/api/") or path.startswith("/api/test-"):
+        if path.startswith("/api/test-"):
             continue
         for operation in path_item.values():
             if not isinstance(operation, dict) or "responses" not in operation:
@@ -43,11 +56,17 @@ def test_openapi_is_valid_and_documents_tags_security_examples_and_errors(client
                 status in operation["responses"]
                 for status in ("401", "404", "409", "422")
             )
+            if path.startswith(password_reset_prefixes):
+                expected_model = "DetailErrorResponse"
+            elif path.startswith(federation_prefixes):
+                expected_model = "FederationErrorResponse"
+            else:
+                expected_model = "ErrorResponse"
             for status in ("401", "404", "409", "422"):
                 error_schema = operation["responses"][status]["content"][
                     "application/json"
                 ]["schema"]
-                assert error_schema["$ref"].endswith("/ErrorResponse")
+                assert error_schema["$ref"].endswith(f"/{expected_model}")
 
     assert schema["paths"]["/api/public/aggregate/score"]["get"]["security"] == [
         {"ApiKeyAuth": []}
@@ -57,6 +76,30 @@ def test_openapi_is_valid_and_documents_tags_security_examples_and_errors(client
     ]
     assert "security" not in schema["paths"]["/api/auth/register"]["post"]
     assert "security" not in schema["paths"]["/api/health"]["get"]
+
+    # Kontrak federasi terdokumentasi dengan keamanan yang tepat.
+    assert "security" not in schema["paths"]["/api/.well-known/jwks.json"]["get"]
+    assert "security" not in schema["paths"]["/.well-known/jwks.json"]["get"]
+    assert schema["paths"]["/.well-known/jwks.json"]["get"]["summary"]
+    assert schema["paths"]["/.well-known/jwks.json"]["get"]["description"]
+    assert schema["paths"]["/api/.well-known/jwks.json"]["get"]["summary"]
+    assert schema["paths"]["/api/.well-known/jwks.json"]["get"]["description"]
+    assert "security" not in schema["paths"]["/api/auth/federated"]["post"]
+    assert schema["paths"]["/api/auth/federation-token"]["post"]["security"] == [
+        {"BearerAuth": []}
+    ]
+    assert schema["paths"]["/api/auth/federation/link"]["delete"]["security"] == [
+        {"BearerAuth": []}
+    ]
+    assert "FederationTokenIn" in schema["components"]["schemas"]
+    assert "FederatedOut" in schema["components"]["schemas"]
+    assert "FederationErrorResponse" in schema["components"]["schemas"]
+    assert "/api/auth/email/verify/request" in schema["paths"]
+    assert "/api/auth/email/verify" in schema["paths"]
+    assert "/api/auth/set-password" in schema["paths"]
+    assert "/api/auth/password/reset/request" in schema["paths"]
+    assert "/api/auth/password/reset" in schema["paths"]
+    assert "DetailErrorResponse" in schema["components"]["schemas"]
 
 
 def test_gateway_limits_body_timeouts_and_never_logs_auth_headers():
@@ -81,6 +124,12 @@ def test_gateway_limits_body_timeouts_and_never_logs_auth_headers():
     assert "SEED_PASSWORD=" in env_example
     assert "TIMEZONE=Asia/Jakarta" in env_example
     assert "AGGREGATE_MIN_USERS=5" in env_example
+    assert "HEALTHIFY_BASE_URL=" in env_example
+    assert "TEDUH_BASE_URL=" in env_example
+    assert "FEDERATION_ED25519_PRIVATE_KEY=" in env_example
+    assert "FEDERATION_KEY_ID=" in env_example
+    assert "FEDERATION_PREVIOUS_JWKS=" in env_example
+    assert "RESEND_API_KEY=" in env_example
 
 
 def test_protected_routes_and_public_routes_reject_missing_credentials(client):
@@ -124,6 +173,9 @@ def test_protected_routes_and_public_routes_reject_missing_credentials(client):
         ("GET", "/api/reminders", None),
         ("PUT", "/api/reminders", {"enabled": True}),
         ("GET", "/api/insights/environment", None),
+        ("GET", "/api/wellbeing", None),
+        ("PUT", "/api/integrations/teduh", {"teduh_user_id": "teduh-user"}),
+        ("DELETE", "/api/integrations/teduh", None),
     ]
 
     for method, path, body in protected_requests:

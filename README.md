@@ -9,6 +9,20 @@ Layanan mikro pola tidur (II3160 TST x II3140 PWAM).
 
 Dokumentasi interaktif: `/api/docs`.
 
+### Pengiriman email verifikasi
+
+Backend mengirim tautan verifikasi melalui SMTP jika `SMTP_HOST` diisi. Atur
+`SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_USE_TLS`, dan
+`EMAIL_FROM` di `.env`, lalu mulai ulang layanan dengan
+`docker compose up -d --build core-service`. Untuk Gmail/Google Workspace,
+gunakan `smtp.gmail.com`, port `587`, STARTTLS (`SMTP_USE_TLS=true`), dan
+app password Google (bukan kata sandi login biasa). `EMAIL_FROM` harus memakai
+alamat yang diizinkan penyedia SMTP. Jangan masukkan kredensial ke repositori.
+
+Endpoint permintaan verifikasi membalas `202` secara seragam, termasuk bila
+penyedia email gagal mengirim. Periksa log `core-service` untuk memastikan
+pengiriman berhasil. Di produksi token tidak ditulis ke log.
+
 ## Menjalankan aplikasi mobile
 
 Jalankan backend dengan Docker seperti langkah di atas, lalu jalankan UI:

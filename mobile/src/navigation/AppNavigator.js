@@ -4,6 +4,7 @@ import {createBottomTabNavigator} from '@react-navigation/bottom-tabs';
 import TabBar from '../components/TabBar';
 import WelcomeScreen from '../screens/WelcomeScreen';
 import LoginScreen from '../screens/LoginScreen';
+import ForgotPasswordScreen from '../screens/ForgotPasswordScreen';
 import HomeScreen from '../screens/HomeScreen';
 import TrackerScreen from '../screens/TrackerScreen';
 import TrackScreen from '../screens/TrackScreen';
@@ -13,6 +14,9 @@ import EditProfileScreen from '../screens/EditProfileScreen';
 import GoalScreen from '../screens/GoalScreen';
 import HistoryScreen from '../screens/HistoryScreen';
 import InsightScreen from '../screens/InsightScreen';
+import WellbeingScreen from '../screens/WellbeingScreen';
+import EmailVerificationScreen from '../screens/EmailVerificationScreen';
+import SetPasswordScreen from '../screens/SetPasswordScreen';
 import {useSleep} from '../context/SleepContext';
 const Tab=createBottomTabNavigator(),Stack=createNativeStackNavigator();
 function MainTabs(){
@@ -29,6 +33,9 @@ export default function AppNavigator(){
       <Stack.Screen name="SessionForm" component={TrackScreen}/><Stack.Screen name="EditProfile" component={EditProfileScreen}/>
       <Stack.Screen name="EditTarget" component={GoalScreen}/><Stack.Screen name="Riwayat" component={HistoryScreen}/>
       <Stack.Screen name="Wawasan" component={InsightScreen}/>
-    </>:<><Stack.Screen name="Welcome" component={WelcomeScreen}/><Stack.Screen name="Login" component={LoginScreen}/></>}
+      <Stack.Screen name="Wellbeing" component={WellbeingScreen}/>
+      <Stack.Screen name="EmailVerification" component={EmailVerificationScreen}/>
+      <Stack.Screen name="SetPassword" component={SetPasswordScreen}/>
+    </>:<><Stack.Screen name="Welcome" component={WelcomeScreen}/><Stack.Screen name="Login" component={LoginScreen}/><Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen}/></>}
   </Stack.Navigator></NavigationContainer>;
 }

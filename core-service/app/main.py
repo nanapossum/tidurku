@@ -9,22 +9,35 @@ from .database import check_database_connection, init_db
 from .errors import register_exception_handlers
 from .analysis.router import router as analysis_router
 from .environment.router import router as environment_router
+from .federation.router import router as federation_router
 from .goals.router import router as goals_router
 from .goals.router import recommendations_router
 from .identity.router import router as identity_router
+from .integrations.router import router as integrations_router
 from .public.router import router as public_router
 from .reminders.router import router as reminders_router
 from .tracking.router import router as tracking_router
+from .wellbeing.router import router as wellbeing_router
+from .wellbeing.partner import router as partner_router
 
 
 OPENAPI_TAGS = [
     {"name": "Identity", "description": "Registrasi, autentikasi, dan profil pengguna."},
+    {
+        "name": "Federation",
+        "description": (
+            "Akun bersama Teduh/Healthify: JWKS, token jaminan EdDSA, "
+            "penautan akun, dan verifikasi email."
+        ),
+    },
     {"name": "Tracking", "description": "Pencatatan dan pengelolaan sesi tidur."},
     {"name": "Goals", "description": "Target tidur dan rekomendasi personal."},
     {"name": "Analysis", "description": "Skor, pola, dan ringkasan tidur."},
     {"name": "Reminders", "description": "Pengaturan waktu pengingat tidur."},
     {"name": "Environment", "description": "Korelasi faktor lingkungan dengan skor tidur."},
+    {"name": "Integrations", "description": "Integrasi server-to-server dengan Healthify dan Teduh."},
     {"name": "Public", "description": "Agregat anonim yang dilindungi API key."},
+    {"name": "Partner", "description": "Berbagi ringkasan tidur per pengguna dengan API key dan consent."},
     {"name": "System", "description": "Status kesehatan layanan."},
 ]
 
@@ -51,12 +64,16 @@ app = FastAPI(
 )
 register_exception_handlers(app)
 app.include_router(identity_router)
+app.include_router(federation_router)
 app.include_router(tracking_router)
 app.include_router(goals_router)
 app.include_router(recommendations_router)
 app.include_router(reminders_router)
 app.include_router(analysis_router)
 app.include_router(environment_router)
+app.include_router(integrations_router)
+app.include_router(wellbeing_router)
+app.include_router(partner_router)
 app.include_router(public_router)
 
 

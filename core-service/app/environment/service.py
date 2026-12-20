@@ -2,6 +2,7 @@ import logging
 from collections.abc import Sequence
 from datetime import date, datetime, timedelta
 from math import sqrt
+from typing import Any
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import select
@@ -10,6 +11,7 @@ from sqlalchemy.orm import Session
 from ..analysis.service import score_sessions
 from ..config import settings
 from ..identity.models import User
+from ..integrations.client import HealthifyClient
 from ..tracking import repository
 from ..tracking.models import SleepSession
 from .models import CityLocationCache, NightTemperatureCache
@@ -238,3 +240,20 @@ def get_environment_insights(
         "findings": findings,
         "disclaimer": DISCLAIMER,
     }
+
+
+NOT_CONFIGURED_RISK: dict[str, Any] = {
+    "status": "not_configured",
+    "risk_score": None,
+    "risk_level": None,
+    "humid_days": None,
+    "rainy_days": None,
+    "horizon_days": None,
+}
+
+
+async def get_weather_risk(user: User, client: HealthifyClient) -> dict[str, Any]:
+    """Ambil risiko cuaca Healthify bila koordinat pengguna sudah tersimpan."""
+    if user.lat is None or user.lon is None:
+        return dict(NOT_CONFIGURED_RISK)
+    return await client.get_location_risk(user.lat, user.lon)
